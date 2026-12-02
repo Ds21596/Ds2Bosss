@@ -1,0 +1,2689 @@
+<!DOCTYPE html>
+<html data-page-node-id="b8A6DHNwemD5XtY4Nc8tbD" lang="zh-Hant">
+<head data-page-node-id="OaxmwELEqYHtT8Aofkaemc">
+<script data-page-node-id="WBFJLyQLSLQRGW6R4DwoUc" src="/page/page_comm/inject.js"></script>
+<meta data-page-node-id="VlZTWldRrgDQv9H4RozMQw" charset="utf-8">
+<meta data-page-node-id="lXjDSLAGtyGmudnUh6Bj9h" content="width=device-width, initial-scale=1" name="viewport">
+<title data-page-node-id="VXg5bdwC5QE62xhIGQftbv" data-pnid-children="5pCuooi5cT7QQSXVP5CpCz">打王計時器</title>
+<style data-page-node-id="KbVBJwAaQfl0S7kR2h7pRg" data-pnid-children="CabHEYn1qRIBAY9I8TsOXs">
+  :root {
+    color-scheme: dark;
+    --bg: #0f1117;
+    --surface: #171a21;
+    --surface-2: #1e222b;
+    --text: #e5e7eb;
+    --muted: #9ca3af;
+    --border: #2c313c;
+    --accent: #6366f1;
+    --accent-dark: #4f46e5;
+    --accent-soft: #252a4a;
+    --ready: #34d399;
+    --ready-soft: #12332a;
+    --shadow: 0 10px 30px rgba(0,0,0,.35);
+    --radius: 16px;
+    --nameScale: 1;
+    --timeScale: 1;
+    --clockScale: 1;
+    --soonScale: 1;
+    --appWidth: 1240px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    line-height: 1.5;
+  }
+  .app { max-width: var(--appWidth); margin: 0 auto; padding: 28px 20px 48px; }
+
+  .clock-bar {
+    display: flex; align-items: baseline; gap: calc(8px * var(--clockScale)); flex-wrap: wrap;
+    padding: calc(5px * var(--clockScale)) calc(13px * var(--clockScale));
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px;
+    width: fit-content;
+  }
+  .clock-bar .clock-label { font-size: calc(10.5px * var(--clockScale)); font-weight: 700; letter-spacing: .12em; color: var(--muted); }
+  .clock-bar .clock-date { font-size: calc(12px * var(--clockScale)); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .clock-bar .clock-time {
+    font-size: calc(17px * var(--clockScale)); font-weight: 700; color: #c7d2fe; letter-spacing: .02em;
+    font-variant-numeric: tabular-nums; font-feature-settings: "tnum";
+  }
+
+  header.top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: -.02em; display: flex; align-items: center; gap: 12px; }
+  h1 .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 6px var(--accent-soft); }
+  .subtitle { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+  .top-stats { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 16px; box-shadow: var(--shadow); font-size: 14px; }
+  .top-stats strong { color: var(--ready); font-size: 20px; margin: 0 2px; }
+  .top-right { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+  .mode-toggle { display: flex; gap: 4px; padding: 3px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; }
+  .mode-btn { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 7px; cursor: pointer; transition: .15s; }
+  .mode-btn:hover { color: #a5b4fc; }
+  .mode-btn.active { background: var(--accent); color: #fff; box-shadow: 0 3px 10px rgba(99,102,241,.3); }
+  body.view-mode .settings-only { display: none !important; }
+  body.view-mode .server-name,
+  body.view-mode .boss-name { pointer-events: none; border-color: transparent !important; background: transparent !important; }
+  body.view-mode .time-editor { display: none !important; }
+  .sync-badge { display: inline-block; margin-left: 10px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: #a5b4fc; font-size: 11px; font-weight: 700; }
+  .sync-badge[hidden] { display: none; }
+  .soon-banner {
+    margin-bottom: 16px;
+    padding: calc(12px * var(--soonScale)) calc(14px * var(--soonScale));
+    border: 1px solid #b45309; background: #2b1d0f; border-radius: 12px; box-shadow: var(--shadow);
+  }
+  .soon-banner[hidden] { display: none; }
+  .soon-title { display: flex; align-items: center; gap: calc(8px * var(--soonScale)); font-size: calc(14px * var(--soonScale)); font-weight: 700; color: #fbbf24; margin-bottom: calc(9px * var(--soonScale)); }
+  .soon-list { display: flex; flex-wrap: wrap; gap: calc(8px * var(--soonScale)) calc(12px * var(--soonScale)); font-size: calc(12px * var(--soonScale)); color: #fde68a; }
+  .soon-item {
+    background: #3b2a12; border: 1px solid #78350f;
+    border-radius: calc(8px * var(--soonScale));
+    padding: calc(5px * var(--soonScale)) calc(9px * var(--soonScale));
+    font-variant-numeric: tabular-nums;
+  }
+  .soon-item b { color: #fff9eb; }
+
+  .toolbar {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px 16px; box-shadow: var(--shadow); display: flex; flex-wrap: wrap;
+    align-items: center; gap: 12px 18px; margin-bottom: 18px;
+  }
+  .group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .group-label { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .num {
+    width: 62px; padding: 7px 8px; border: 1px solid var(--border); border-radius: 8px;
+    font: inherit; font-size: 14px; text-align: center; background: var(--surface-2);
+    color: var(--text);
+  }
+  .num:focus, input:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .unit { font-size: 13px; color: var(--muted); }
+  .btn {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    padding: 8px 13px; border-radius: 9px; font: inherit; font-size: 13px;
+    font-weight: 600; cursor: pointer; transition: .15s;
+  }
+  .btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { background: var(--accent-dark); }
+  .btn.ghost { background: transparent; }
+  .btn.small { padding: 6px 12px; }
+  .btn.on { background: var(--accent-soft); border-color: var(--accent); color: #a5b4fc; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; border-color: var(--border); background: var(--surface); color: var(--muted); }
+  .btn.danger:hover { background: #3a1c22; border-color: #7f1d1d; color: #fca5a5; }
+  .font-btn { min-width: 30px; padding: 6px 9px; font-size: 15px; line-height: 1; }
+  .font-value { min-width: 44px; text-align: center; color: #a5b4fc; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .width-range { width: 240px; max-width: 100%; accent-color: var(--accent); cursor: pointer; }
+  .width-value { min-width: 74px; text-align: center; color: #a5b4fc; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .spacer { flex: 1 1 auto; }
+  .bottom-bar { margin: 18px 0 0; flex-direction: column; align-items: stretch; gap: 0; }
+  .bottom-head { font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .bottom-row { display: flex; align-items: center; gap: 12px 18px; flex-wrap: wrap; padding: 10px 0; border-top: 1px dashed var(--border); }
+  .bottom-row .group-label { min-width: 96px; }
+  .bottom-bar .group { gap: 8px; }
+
+  .server-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; margin-bottom: 4px; scrollbar-width: thin; }
+  .server-tab {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 7px; padding: 9px 14px;
+    border: 1px solid var(--border); background: var(--surface); border-radius: 999px;
+    cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; color: var(--muted);
+    white-space: nowrap; transition: .15s;
+  }
+  .server-tab:hover { border-color: var(--accent); color: #a5b4fc; }
+  .server-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 6px 16px rgba(99,102,241,.3); }
+  .tab-badge {
+    min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
+    background: var(--ready); color: #fff; font-size: 11px;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .server-tab.active .tab-badge { background: #e5e7eb; color: #312e81; }
+  .tab-badge[hidden] { display: none; }
+
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; }
+  .panel-head { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 12px 16px; margin-bottom: 16px; }
+  .head-main { display: flex; align-items: center; gap: 12px 14px; flex: 1 1 auto; min-width: 0; flex-wrap: wrap; }
+  .head-main.pos-left .clock-bar { order: -1; }
+  .head-main.pos-right { justify-content: space-between; }
+  .head-actions { display: flex; align-items: center; gap: 12px 14px; flex: 0 0 auto; flex-wrap: nowrap; margin-left: auto; }
+  .head-actions .ready-pill { white-space: nowrap; }
+  .server-name {
+    font: inherit; font-size: 19px; font-weight: 700; border: 1px solid transparent;
+    background: transparent; border-radius: 8px; padding: 6px 8px; min-width: 180px; max-width: 320px;
+  }
+  .server-name:hover, .server-name:focus { border-color: var(--border); background: var(--surface-2); }
+  .ready-pill { font-size: 13px; color: var(--ready); background: var(--ready-soft); border-radius: 999px; padding: 6px 12px; font-weight: 600; }
+  .view-toggle { display: flex; gap: 4px; padding: 3px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; }
+  .view-btn { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 7px; cursor: pointer; transition: .15s; }
+  .view-btn:hover { color: #a5b4fc; }
+  .view-btn.active { background: var(--accent); color: #fff; box-shadow: 0 3px 10px rgba(99,102,241,.3); }
+
+  .boss-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 9px; }
+  #bossGrid > .boss-grid { grid-column: 1 / -1; }
+  @media (max-width: 1100px) { .boss-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 860px) { .boss-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 600px) { .boss-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .boss-grid.mini-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 900px) { .boss-grid.mini-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 600px) { .boss-grid.mini-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .group-heading { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; color: var(--text); margin: 4px 0 0; }
+  .group-heading::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .group-heading small { color: var(--muted); font-weight: 500; font-size: 12px; }
+  .boss-card { border: 1px solid var(--border); border-radius: 11px; padding: 10px 11px; background: var(--surface-2); transition: .18s; position: relative; overflow: hidden; }
+  .boss-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: transparent; }
+  .boss-card.counting::before { background: var(--accent); }
+  .boss-card.ready { background: var(--ready-soft); border-color: #065f46; }
+  .boss-card.ready::before { background: var(--ready); }
+  .boss-card.soon { border-color: #b45309; }
+  .boss-card.soon::before { background: #f59e0b; }
+  .boss-card.soon .timer { color: #fbbf24; }
+  .boss-card.soon .status { color: #fcd34d; }
+  .boss-card.mini-card { padding: 8px 9px; border-radius: 10px; }
+  .boss-card.mini-card .card-top { gap: 5px; margin-bottom: 5px; }
+  .boss-card.mini-card .boss-name { font-size: calc(12px * var(--nameScale)); padding: 2px 3px; }
+  .boss-card.mini-card .icon-btn { width: 24px; height: 24px; font-size: 11px; }
+  .boss-card.mini-card .respawn-label { font-size: 10px; margin-bottom: 3px; }
+  .boss-card.mini-card .timer { font-size: calc(19px * var(--timeScale)); margin-bottom: 5px; }
+  .boss-card.mini-card .progress { height: 4px; margin-bottom: 5px; }
+  .boss-card.mini-card .status { font-size: 10px; margin-bottom: 7px; min-height: 15px; }
+  .boss-card.mini-card .actions { gap: 4px; }
+  .boss-card.mini-card .actions .btn { padding: 5px 6px; font-size: 11px; }
+  .boss-card.mini-card .time-editor { margin-top: 7px; padding-top: 7px; gap: 4px; }
+  .boss-card.mini-card .time-editor .num { width: 44px; font-size: 12px; }
+  .boss-card.mini-card .time-editor .btn { padding: 5px 8px; font-size: 11px; }
+  .card-top { display: flex; align-items: center; gap: 5px; margin-bottom: 6px; }
+  .boss-name {
+    flex: 1; min-width: 0; font: inherit; font-size: calc(12.5px * var(--nameScale)); font-weight: 700;
+    border: 1px solid transparent; background: transparent; border-radius: 7px; padding: 3px 4px;
+  }
+  .boss-name:hover, .boss-name:focus { border-color: var(--border); background: var(--surface); }
+  .icon-btn {
+    width: 26px; height: 26px; flex: 0 0 auto; border: 1px solid var(--border);
+    background: var(--surface); border-radius: 8px; cursor: pointer; font-size: 12px; color: var(--muted); transition: .15s;
+  }
+  .icon-btn:hover { color: #a5b4fc; border-color: var(--accent); }
+  .boss-card.editing .icon-btn { color: #a5b4fc; border-color: var(--accent); transform: rotate(45deg); }
+  .respawn-label { font-size: 10.5px; color: var(--muted); margin-bottom: 4px; }
+  .timer {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: calc(22px * var(--timeScale)); font-weight: 700; letter-spacing: .02em; line-height: 1.2;
+    margin-bottom: 6px; font-variant-numeric: tabular-nums;
+  }
+  .boss-card.idle .timer { color: #9ca3af; }
+  .boss-card.ready .timer { color: var(--ready); }
+  .progress { height: 5px; background: var(--border); border-radius: 999px; overflow: hidden; margin-bottom: 6px; }
+  .bar { height: 100%; width: 0%; background: var(--accent); border-radius: 999px; transition: width .9s linear; }
+  .boss-card.ready .bar { background: var(--ready); }
+  .status { font-size: 10.5px; color: var(--muted); min-height: 15px; margin-bottom: 8px; }
+  .boss-card.ready .status { color: var(--ready); font-weight: 700; }
+  .actions { display: flex; gap: 5px; }
+  .actions .btn { flex: 1; padding: 6px 8px; font-size: 11.5px; }
+  .time-editor { display: none; align-items: center; gap: 5px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); flex-wrap: wrap; }
+  .boss-card.editing .time-editor { display: flex; }
+  .time-editor .num { width: 46px; font-size: 12px; }
+  .time-editor .btn { margin-left: auto; padding: 5px 9px; font-size: 11.5px; }
+
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  .modal {
+    position: fixed; inset: 0; background: rgba(0,0,0,.65);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px; z-index: 100;
+  }
+  .modal[hidden] { display: none; }
+  body.modal-open { overflow: hidden; }
+  .modal-card {
+    width: min(760px, 100%); max-height: 90vh; overflow: auto;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.5); padding: 20px;
+  }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+  .modal-head h2 { margin: 0; font-size: 19px; }
+  .hint { margin: 0 0 16px; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+  .hint strong { color: #a5b4fc; font-weight: 700; }
+  .preset-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
+  .preset-grid.compact { grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 7px; margin-bottom: 0; }
+  .preset-grid.compact .preset { padding: 8px 9px; border-radius: 10px; font-size: 12.5px; }
+  .preset-grid.compact .preset small { font-size: 10.5px; margin-top: 2px; }
+
+  /* 進階音效設定：三種提醒各自一區 */
+  .sound-panel {
+    border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2);
+    padding: 13px 15px 14px; margin-bottom: 11px; transition: .16s;
+  }
+  .sound-panel.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .sound-panel.off { opacity: .62; }
+  .sound-panel-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .sound-panel-title { display: flex; align-items: center; gap: 9px; flex: 1 1 210px; min-width: 0; }
+  .sound-panel-title strong { display: block; font-size: 13.5px; line-height: 1.3; }
+  .sound-panel-title small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; line-height: 1.4; }
+  .sound-tag {
+    flex: 0 0 auto; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 4px 9px;
+    background: var(--accent-soft); color: #a5b4fc; border: 1px solid var(--accent);
+  }
+  .sound-tag.soon { background: #3a2a08; color: #fbbf24; border-color: #b45309; }
+  .sound-tag.ten { background: #2a1b3a; color: #e9d5ff; border-color: #7e22ce; }
+  .sound-panel .preset { background: var(--surface); }
+  .sound-panel .preset.selected { background: var(--accent-soft); }
+  .sound-panel-body { margin-top: 12px; display: flex; flex-direction: column; gap: 9px; }
+  .sound-field { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+  .sound-field > .field-label { font-size: 12px; color: var(--muted); flex: 0 0 auto; min-width: 56px; }
+  .sound-select {
+    flex: 1 1 220px; min-width: 0; font: inherit; font-size: 13px; padding: 8px 10px;
+    border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text);
+  }
+  .sound-select:focus { outline: none; border-color: var(--accent); }
+  .custom-box { border: 1px dashed var(--border); border-radius: 10px; padding: 10px 12px; background: rgba(255,255,255,.015); }
+  .custom-box.active { border-style: solid; border-color: var(--accent); background: var(--accent-soft); }
+  /* 自訂檔案欄位：改用自繪按鈕，避免瀏覽器顯示簡體「选择文件 / 未选择任何文件」 */
+  .file-field { display: flex; align-items: center; gap: 9px; flex: 1 1 220px; min-width: 0; flex-wrap: wrap; }
+  .file-field input[type="file"] {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; opacity: 0;
+  }
+  .file-btn {
+    flex: 0 0 auto; border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    border-radius: 8px; padding: 5px 11px; cursor: pointer; font-size: 11.5px; font-weight: 600; transition: .15s;
+  }
+  .file-btn:hover { border-color: var(--accent); color: #a5b4fc; }
+  .file-field input[type="file"]:focus-visible + .file-btn { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .file-name { flex: 1 1 120px; min-width: 0; font-size: 11.5px; color: var(--muted); word-break: break-all; }
+  .file-name.picked { color: #c7d2fe; }
+  .custom-box .custom-actions { margin-top: 8px; }
+  .custom-box .custom-status { margin-top: 7px; }
+  .sound-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+  .sound-actions .btn { padding: 5px 10px; font-size: 11.5px; }
+  .sound-foot-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+  .preset {
+    border: 1px solid var(--border); background: var(--surface-2); border-radius: 12px;
+    padding: 12px; text-align: left; cursor: pointer; color: var(--text);
+    font: inherit; font-size: 14px; font-weight: 600; transition: .15s;
+  }
+  .preset small { display: block; color: var(--muted); font-weight: 400; font-size: 11px; margin-top: 3px; line-height: 1.4; }
+  .preset:hover { border-color: var(--accent); }
+  .preset.selected { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+  .custom-block { border-top: 1px solid var(--border); padding-top: 16px; margin-bottom: 16px; }
+  .custom-block.active { border-top-color: var(--accent); }
+  .custom-block .group-label { display: block; margin-bottom: 8px; }
+  .custom-block input[type="file"] { width: 100%; font: inherit; font-size: 12px; color: var(--muted); }
+  .custom-block input[type="file"]::file-selector-button {
+    margin-right: 10px; border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--text); border-radius: 8px; padding: 6px 10px; cursor: pointer;
+    font: inherit; font-size: 12px;
+  }
+  .custom-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .custom-status { margin-top: 8px; font-size: 12px; color: var(--muted); word-break: break-all; }
+  .volume-row { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .volume-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+  .volume-row span:last-child { min-width: 38px; text-align: right; font-size: 13px; color: var(--muted); }
+  .volume-row select {
+    flex: 1; min-width: 0; font: inherit; font-size: 13px; padding: 7px 8px;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--surface-2); color: var(--text);
+  }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; }
+
+  /* 編輯模式：批次改名／改時間 */
+  .modal-card.wide { width: min(920px, 100%); }
+  .edit-scope { display: flex; gap: 8px 18px; flex-wrap: wrap; margin-bottom: 12px; font-size: 12.5px; color: var(--muted); }
+  .edit-scope label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .edit-scope input[type="radio"] { accent-color: var(--accent); }
+  .edit-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+  .edit-group-title { font-size: 12.5px; font-weight: 700; color: #a5b4fc; margin: 8px 0 2px; display: flex; align-items: center; gap: 8px; }
+  .edit-group-title::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .edit-row { display: grid; grid-template-columns: 58px minmax(0, 420px) 46px 12px 46px 12px; align-items: center; gap: 6px; justify-content: start; }
+  .edit-row .edit-index { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .edit-row input[type="text"] {
+    min-width: 0; font: inherit; font-size: 12.5px; padding: 6px 8px;
+    border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text);
+  }
+  .edit-row input[type="number"] {
+    width: 100%; font: inherit; font-size: 12.5px; padding: 6px 4px; text-align: center;
+    border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text);
+  }
+  .edit-row input:focus { outline: none; border-color: var(--accent); }
+  .edit-row .unit { font-size: 11px; color: var(--muted); }
+  .count-value { min-width: 46px; text-align: center; font-size: 12.5px; font-weight: 700; color: #a5b4fc; font-variant-numeric: tabular-nums; }
+  .author-line { margin-top: 8px; text-align: center; font-size: 12px; color: var(--muted); }
+  .author-line strong { color: #c7d2fe; font-weight: 700; letter-spacing: .04em; }
+
+  .footer { margin-top: 16px; color: var(--muted); font-size: 12px; text-align: center; line-height: 1.7; }
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px);
+    background: #111827; color: #fff; padding: 11px 18px; border-radius: 10px;
+    font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.18);
+    opacity: 0; pointer-events: none; transition: .22s; z-index: 200; max-width: 90vw; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 640px) {
+    .app { padding: 18px 12px 36px; }
+    h1 { font-size: 23px; }
+    .toolbar { padding: 12px; }
+    .panel { padding: 14px; }
+    .server-name { min-width: 140px; font-size: 17px; }
+    .panel-head { flex-wrap: wrap; }
+    .head-main { flex: 1 1 100%; }
+    .head-actions { margin-left: 0; flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body data-page-node-id="rZwGz3H61O6wnf03qPDUHs">
+<div data-page-node-id="mZhs2Amkho0CtOjekselpT" class="app">
+  <header data-page-node-id="CZ2p5oMw6bZxXx28PwtyuB" class="top">
+    <div data-page-node-id="Xd71WUERvpBMtJYDygAU7F">
+      <h1 data-page-node-id="oOOAqR2PwWZtvMwmd3JcEt"><span data-page-node-id="9P0GBJTaTVTnloLdeZdQaU" class="dot"></span><!--pnid:O5o8rgxlUpsMV55yqPGRTy-->打王計時器</h1>
+      <p data-page-node-id="OMzYL2wfPlcgeCJp5xTAB0" class="subtitle" id="subtitle"><!--pnid:HlAelWT1JRj6vrPeefxcPg-->10 個伺服器 × 大王 6 種 / 小王 25 種 · 重生時間可個別設定，關閉頁面也不會遺失計時</p>
+    </div>
+    <div data-page-node-id="NhzCzIZpvR4YaaTWJrRDzY" class="top-right">
+      <div data-page-node-id="BuYMpNXWDCFM4dfFUyF76c" aria-label="介面模式" class="mode-toggle" role="group">
+        <button data-page-node-id="yNAbfDIDdwocyyyuW1n5CK" class="mode-btn active" id="modeSettingsBtn" type="button"><!--pnid:X8ZCtRyzVRZDED5es5qwqi-->設定模式</button>
+        <button data-page-node-id="R6qU5MJpkFE6Bi7BjbhUFp" class="mode-btn" id="modeViewBtn" type="button"><!--pnid:WIGDL6ybk1Kx6ZnIiPRuvN-->觀看模式</button>
+      </div>
+      <div data-page-node-id="O7T1Govelb1HyE5SUcKgq6" class="top-stats"><!--pnid:YfMmtAEKKNXMmoUMtUCjHO-->大王 <strong data-page-node-id="NHB2KBLyw3EXDzmwQajLC0" id="readyTotal"><!--pnid:FzrjxeyNx8zTZzATgcgJ4I-->0</strong><!--pnid:lNuV8FHC7gCvG0xl6QUiEs-->/<span data-page-node-id="OrVFFm2JDgH3lE0dw4mV7r" id="bossTotal"><!--pnid:YBGIjRU46VZsnWjxcN7Rc6-->60</span><!--pnid:9iPhVURfQI1680A5k6hYeM--> · 小王 <strong data-page-node-id="TUK2TI7S0vVfJYletQxFQG" id="miniReadyTotal"><!--pnid:C14IgN3nYSjDPyBJ5QHRua-->0</strong><!--pnid:YpNRZuyvYUBhcdf7KDAfsE-->/<span data-page-node-id="LCA4rPHCrZVaJmd8oUamgV" id="miniTotal"><!--pnid:FRu0T06ngvc4vr1ZgdMZoT-->250</span> <span data-page-node-id="omkUn6BZeUJet5fNyJE3ho" class="sync-badge" hidden id="syncBadge"><!--pnid:ofap7RS89x6gamG0kh1E5N-->多人同步</span></div>
+    </div>
+  </header>
+
+  <div data-page-node-id="uRC5xGUATWUBXo4Oe1uX6t" class="soon-banner" hidden id="soonBanner">
+    <div data-page-node-id="KLyFA9AITwQWuXgVXEmLTC" class="soon-title"><!--pnid:OX2f8l1IEDxJJvzndKyCd8-->⏰ 即將重生 · 5 分鐘內</div>
+    <div data-page-node-id="gYZGRSkjU8gJ5z87Z5aXF8" class="soon-list" id="soonList"></div>
+  </div>
+
+  <nav data-page-node-id="9XkDFeJt4jGvJuMXbXBUbj" aria-label="伺服器列表" class="server-tabs" id="serverTabs"></nav>
+
+  <section data-page-node-id="zmRUsEDyWoPNHfQfxc0RVg" class="panel">
+    <div data-page-node-id="NFd0D3JTlaanqi00JWMTqJ" class="panel-head" id="panelHead">
+      <div data-page-node-id="YCd5CVqcd2z3xMWIAQTGTy" class="head-main" id="headMain">
+        <input data-page-node-id="8ROEfbj4HrnskZGKw712VR" aria-label="伺服器名稱" class="server-name" id="serverName" maxlength="30">
+        <div data-page-node-id="RZ5y9ZAnufzjZLrExju1Sw" aria-label="電腦時間" class="clock-bar" id="clockBar">
+          <span data-page-node-id="ikHiimsm2fypreMVRvfdfG" class="clock-label"><!--pnid:2LlIbBuzndob8kd3l8Sp6R-->現在時間</span>
+          <span data-page-node-id="8tE59ufoSmPjaLCeYshVOb" class="clock-date" id="clockDate"><!--pnid:Bye8S9fIJODVeRagg5zTzg-->--/--/--</span>
+          <span data-page-node-id="DyvUtbJmuhbda1XuJCG0to" class="clock-time" id="clockTime"><!--pnid:VAtmxZWzDr2nfhpVYpIUi6-->--:--:--</span>
+        </div>
+      </div>
+      <div data-page-node-id="J3I40uRw36JGVYLsRot6Og" class="head-actions" id="headActions">
+        <span data-page-node-id="85h6lAdORhIQdgRgdFiazR" class="ready-pill" id="readyPill"><!--pnid:f1SJacVmQ7GIGPjYVsCeHf-->本伺服器大王 0 / 6 可擊殺</span>
+        <div data-page-node-id="cEXwvLe3nuToCyQtcj3ko8" aria-label="王類型" class="view-toggle" id="viewToggle" role="group">
+          <button data-page-node-id="BAsgEOvFvDgyjBn1vbgIi6" class="view-btn active" id="viewAllBtn" type="button"><!--pnid:5ytgDKtwzugkV0ze3w9bko-->全部 31</button>
+          <button data-page-node-id="8T516zkUgVMqaYoErbmYtm" class="view-btn" id="viewBossBtn" type="button"><!--pnid:FdfcY3o6xRAN88VDch0Jqr-->大王 6</button>
+          <button data-page-node-id="PjchXGBhp5qtYtWwc6Lqoc" class="view-btn" id="viewMiniBtn" type="button"><!--pnid:SQ9ZLWwMII4VjARjNuNRhS-->小王 25</button>
+        </div>
+      </div>
+    </div>
+    <div data-page-node-id="jdZ2LBqGQsZkD2etNPhiuK" class="boss-grid" id="bossGrid"></div>
+  </section>
+
+  <section data-page-node-id="AiTXWUyMk0XiP1VJ0roJPi" class="toolbar bottom-bar">
+    <div data-page-node-id="3fhEuvFflwRzlVQD2KRIt4" class="bottom-head settings-only"><!--pnid:CyVMTCZ0F2SPRPiu0tnHAs-->⚙ 設定</div>
+    <div data-page-node-id="jDSwlp1cPgNTo5yoAJgEXP" class="bottom-row settings-only">
+      <span data-page-node-id="WwlJV1Zr4iIIXGmiDLsHuN" class="group-label"><!--pnid:GCsJODAm5zrX4iQBQCoBj6-->預設重生設定</span>
+      <div data-page-node-id="xgdfbMHbgcLFzMHQjvqRfc" class="group">
+        <input data-page-node-id="3QJnD0s9Y0O4wNgbajiZSq" aria-label="預設重生小時" class="num" id="globalH" inputmode="numeric" max="167" min="0" type="number"> <span data-page-node-id="6kn9gpscNO7wOhpHsuLODD" class="unit"><!--pnid:5xdnTtJU5YlwoGI30sosMm-->時</span>
+        <input data-page-node-id="DP1nJLmARNV8HLsgPtV5Hc" aria-label="預設重生分鐘" class="num" id="globalM" inputmode="numeric" max="59" min="0" type="number"> <span data-page-node-id="bheIRzzAKFfX2Dvxy3fW3F" class="unit"><!--pnid:RsSq70v0sJAfJyo9oJR2f5-->分</span>
+        <button data-page-node-id="xcOd0yQXmCZe53KQPKlODz" class="btn" id="applyGlobal" type="button"><!--pnid:RsIMIegr3ZZ9sg7sNtbFI5-->套用至全部 310 隻</button>
+      </div>
+    </div>
+    <div data-page-node-id="EHwsTwDmtlpFJCrg1Fpm0j" class="bottom-row settings-only">
+      <span data-page-node-id="8Yip3dmvVMEPnQzwgAuzx9" class="group-label"><!--pnid:oOWcTGrnBJK2eadWuLV8J5-->批量設定</span>
+      <div data-page-node-id="iDlXuBfz0UmwHnSf2uZZsR" class="group">
+        <input data-page-node-id="GYUiILtQMqqPCl1qiwuDql" aria-label="批量設定小時" class="num" id="bulkH" inputmode="numeric" max="167" min="0" type="number"> <span data-page-node-id="jLrGa5aq4BqUv6SNFJRyjg" class="unit"><!--pnid:HNqwrULa70qABJU4Mx5Wsw-->時</span>
+        <input data-page-node-id="A2UFeWXKnKT3MT4F5AfiEC" aria-label="批量設定分鐘" class="num" id="bulkM" inputmode="numeric" max="59" min="0" type="number"> <span data-page-node-id="AtIYDAp5dSnUkNXYUVWh6g" class="unit"><!--pnid:CvsGJORuX07mhRvE0F73X0-->分</span>
+        <button data-page-node-id="7Uyv8AXbn5HZgxhyd2uY26" class="btn" id="applyBulk" type="button"><!--pnid:ih1kQ7i7s2V1D2Gm9XLVu3-->套用至本伺服器</button>
+      </div>
+    </div>
+    <div data-page-node-id="6vgnlH7MyrIMlCamIwTA2U" class="bottom-row settings-only">
+      <span data-page-node-id="vqMZGBXaknzFuji2dOpLod" class="group-label"><!--pnid:44lVn9jV7zqdjNx4Io8sce-->王清單與數量</span>
+      <div data-page-node-id="7eihcP3YJhhDhCRC97wVhu" class="group">
+        <span data-page-node-id="0zK3CmVc7rejOIaEdQQFH9" class="unit"><!--pnid:m8J2GiIpbB8CADclPwgjDI-->大王</span>
+        <button data-page-node-id="4C1rr3Ohf3Ub3wgpcYUuhn" aria-label="減少一隻大王" class="btn small" id="bossMinusBtn" type="button"><!--pnid:fAudIjSqYcgu0Poi61JKC5-->−</button>
+        <span data-page-node-id="p5oBc47YFI4ERjUGIzFUhO" class="count-value" id="bossCountValue"><!--pnid:tOIwmHVJ9fWtH2Dc0KLyiV-->6 隻</span>
+        <button data-page-node-id="KetPeXtycZ41E47CiZ2lae" aria-label="新增一隻大王" class="btn small" id="bossPlusBtn" type="button"><!--pnid:VbQA2yhHNbWvP4XyKiGJVe-->＋</button>
+      </div>
+      <div data-page-node-id="nx51yNoVWeO6JPAV5T6lsW" class="group">
+        <span data-page-node-id="d1t3wK5X2F3df5TYOu3ENV" class="unit"><!--pnid:mxezqIIp8rJesUFmQi3NNB-->小王</span>
+        <button data-page-node-id="YCVBR1xZXkxbSTnVBt1Hmk" aria-label="減少一隻小王" class="btn small" id="miniMinusBtn" type="button"><!--pnid:q8TLxziZEiwbIMnrfzavcU-->−</button>
+        <span data-page-node-id="26oLIVC00aYOCHZxgMvDwN" class="count-value" id="miniCountValue"><!--pnid:DtKMdRretMTvuDXYFYfMON-->25 隻</span>
+        <button data-page-node-id="ENdXsTOdDtLzc5HscRr9F4" aria-label="新增一隻小王" class="btn small" id="miniPlusBtn" type="button"><!--pnid:7PY3OiGy915yCK10x2762m-->＋</button>
+      </div>
+      <button data-page-node-id="KzbVs5ppsCeldkZPQkGEiH" class="btn" id="editModeBtn" type="button"><!--pnid:iJUvsbUN7NizYGHCp3qVmN-->✎ 編輯模式：批次改名／改時間</button>
+      <span data-page-node-id="3LhMzygJ2K4O8sfRn3XBEF" class="unit"><!--pnid:kIBiHSfqknROgQSZWGgFN1-->增減會套用到全部 10 個伺服器</span>
+    </div>
+    <div data-page-node-id="9D5p2P37nOGFhSF73YfAAi" class="bottom-row settings-only">
+      <span data-page-node-id="xnxmg5xyF4Gs2zWf2yo1OW" class="group-label"><!--pnid:NDaEoShWf1BBYAVesUJTEt-->王死後自動重新計算</span>
+      <div data-page-node-id="Nku3YY4BOnVuvaPEbaMsJd" class="group">
+        <button data-page-node-id="rl9lUbwHQjlOUD2MdVB1ge" class="btn" id="autoBigBtn" type="button"><!--pnid:ddx9PT00J7uzshXtN6lvr3-->大王：關</button>
+        <span data-page-node-id="XPOGERB8OCs1HnynF4lB0H" class="unit"><!--pnid:TFYjorH2N2xW6xHwJb73fn-->重生後</span>
+        <input data-page-node-id="l0Qrvegjfv2wz2I9mvpBeh" aria-label="大王自動重新計算延遲秒數" class="num" id="autoBigDelay" inputmode="numeric" max="600" min="0" step="1" type="number">
+        <span data-page-node-id="xhjx5rbU6V0EUphpvSP6kx" class="unit"><!--pnid:aWBR9yhvKGkJQnYz4RLEQn-->秒</span>
+      </div>
+      <div data-page-node-id="JN2VhOj7mOHxwK4oBeQZN5" class="group">
+        <button data-page-node-id="mvgpZvvvyzUHK3I6iwEwMw" class="btn on" id="autoMiniBtn" type="button"><!--pnid:HDCE5wFaf1FmusGLKeYtcS-->小王：開</button>
+        <span data-page-node-id="pJZDCRbiNMA2KzrnJOCF8f" class="unit"><!--pnid:kiUSljhmnySK68a9AJiY7U-->重生後</span>
+        <input data-page-node-id="GPz0Y5rgc5Ir38dSPd5E8N" aria-label="小王自動重新計算延遲秒數" class="num" id="autoMiniDelay" inputmode="numeric" max="600" min="0" step="1" type="number">
+        <span data-page-node-id="D1yfr7fV50eyQK9ni7Bd3w" class="unit"><!--pnid:zBAz9dNxOwgLnV6iuuRabS-->秒</span>
+      </div>
+      <span data-page-node-id="k7d3986dTA35yPZ9xdkwMP" class="unit"><!--pnid:IJK0oSd0nFenSlbxctSPjP-->秒數到仍未按「再次擊殺」就自動重新計時</span>
+    </div>
+    <div data-page-node-id="rXnXjW8A91mjBFmREvD0fv" class="bottom-row">
+      <span data-page-node-id="6nxbyWnanTfl7pG2103YhC" class="group-label settings-only"><!--pnid:ZKQspW0wrwEApcCbOtNz7g-->音效設定</span>
+      <div data-page-node-id="zVZwStdRHUsJysEu8BOvRN" class="group">
+        <button data-page-node-id="nFX9t4aM23M3Y48eCkoQtz" class="btn on" id="soundBtn" type="button"><!--pnid:lp21qRXMCqSrC4LvVUFLdo-->音效：開</button>
+        <button data-page-node-id="5c1P7gh4pmkHdeCpRdHoYJ" class="btn settings-only" id="soundSettingsBtn" type="button"><!--pnid:i8ctkVAK6KDW0znnaRJJmY-->進階音效設定</button>
+        <button data-page-node-id="WfFVlbXLDmNUWZXSXRab66" class="btn" id="notifyBtn" type="button"><!--pnid:QtVw5D2hUswM3NLcyUeu6c-->桌面通知：關</button>
+        <button data-page-node-id="0TXhYMjzIokVnEmh9M0lf2" class="btn danger settings-only" id="resetAllBtn" type="button"><!--pnid:HxXJ5TwokLMzcEWoFWEhoE-->重置全部計時</button>
+      </div>
+    </div>
+    <div data-page-node-id="kmUsl36KWB25yQCK8QVeH2" class="bottom-row">
+      <span data-page-node-id="Pjml5ut1LWzK4NANguvCPz" class="group-label"><!--pnid:Ylno0VoPCsXhyjqwQYRuO6-->字體顯示大小</span>
+      <div data-page-node-id="vyGCkbIvvEKemva3UcGhz1" class="group">
+        <span data-page-node-id="VxwmfgftliTNVD4IGMqZEN" class="unit"><!--pnid:5KoXsBjQwP1xI9jclVlsV7-->BOSS 名稱</span>
+        <button data-page-node-id="tiZsHEgX33DaMKLTwR6Zg8" aria-label="縮小 BOSS 名稱字體" class="btn small font-btn" id="nameFontDown" type="button"><!--pnid:2YE8n2TidYBekPjbsu2rXa-->−</button>
+        <span data-page-node-id="7rei0p0TBci4pZoYTShRMF" class="font-value" id="nameFontValue"><!--pnid:T7SIuv68DdFiq8MVDMD860-->100%</span>
+        <button data-page-node-id="BdNZNKu61fBaiuawg9MWdr" aria-label="放大 BOSS 名稱字體" class="btn small font-btn" id="nameFontUp" type="button"><!--pnid:K1btyuFyH6OHsxsghX4bcZ-->＋</button>
+      </div>
+      <div data-page-node-id="1QsgOLg7ym15wxG8yKfyxX" class="group">
+        <span data-page-node-id="ejU3gy868Der8y3Vu5L57W" class="unit"><!--pnid:RbE1ibjD6vf0EMok5Yx9XK-->顯示時間</span>
+        <button data-page-node-id="zEKHQAYlWy988W6djEC1uI" aria-label="縮小顯示時間字體" class="btn small font-btn" id="timeFontDown" type="button"><!--pnid:GluKTehRTzGRl9deayWCRy-->−</button>
+        <span data-page-node-id="rgtkmVydKcRpCg2PqgFgjh" class="font-value" id="timeFontValue"><!--pnid:W80myspuH5b1eSLnhCUv4y-->100%</span>
+        <button data-page-node-id="G1RiagMiRWdt1eNDhFOun8" aria-label="放大顯示時間字體" class="btn small font-btn" id="timeFontUp" type="button"><!--pnid:lxB5wphcX1tsGihB0s8gW2-->＋</button>
+      </div>
+      <button data-page-node-id="aYCrhZrmXm7uauKMyx7lMs" class="btn ghost small" id="fontResetBtn" type="button"><!--pnid:bIZyjhjK8bsQqXrln7MyGb-->恢復預設大小</button>
+    </div>
+    <div data-page-node-id="kPqVfAcyU5uOxzDfv5ggRz" class="bottom-row">
+      <span data-page-node-id="LPgJhGWh2QOUAQUtQVUTti" class="group-label"><!--pnid:lAh2Tu69wzUhyFNaaB3YHH-->時間顯示</span>
+      <div data-page-node-id="zrOwqCA7HWCfsYfUUjxnvG" class="group">
+        <span data-page-node-id="Ny7xZ22VPH2wz8cYrEE4qO" class="unit"><!--pnid:VrALA8ZLACwBjqoswYFH7M-->大小</span>
+        <button data-page-node-id="qR4Sa6h3hC4FD1eBM1bRl4" aria-label="縮小時間顯示" class="btn small font-btn" id="clockFontDown" type="button"><!--pnid:2zyVgAs0eGTW1hYnLtglKe-->−</button>
+        <span data-page-node-id="4XSMbl7VvR8d6vzUSJC1CR" class="font-value" id="clockFontValue"><!--pnid:0rbbKGbLBzyBPOMSaDSkT6-->100%</span>
+        <button data-page-node-id="B3VKDg53JKDS1KhT7OgOBe" aria-label="放大時間顯示" class="btn small font-btn" id="clockFontUp" type="button"><!--pnid:40jvF6Lc1udgLha1jYv0A0-->＋</button>
+      </div>
+      <div data-page-node-id="dHC7JPrdMTlAh5WmLlfO4P" class="group">
+        <span data-page-node-id="wZdqwXkIyuy2LQpQt0me3L" class="unit"><!--pnid:4DaTjBn0VtUTEu7yUMp1HT-->位置</span>
+        <button data-page-node-id="jzGGiBUEA3Zq03Si7f88Ca" class="btn small" id="clockPosLeft" type="button"><!--pnid:zrqQcswpuu0NScjXMkvpH4-->靠左</button>
+        <button data-page-node-id="3cM0kCxmDQEz8yugXN562H" class="btn small" id="clockPosCenter" type="button"><!--pnid:6FJ8a7xvV6KP0ostlJBazi-->中間</button>
+        <button data-page-node-id="1wn0Xcp11yp8vJal6EABzt" class="btn small on" id="clockPosRight" type="button"><!--pnid:FLWzGFfOgLcd7QZS502OLv-->靠右</button>
+      </div>
+      <div data-page-node-id="N4PVe3VVvkFeRpeeEW8aky" class="group">
+        <span data-page-node-id="uizqTNgtcUqr4GBEojRPsy" class="unit"><!--pnid:7YvhNHKngH0ae7qmkEVcoq-->格式</span>
+        <button data-page-node-id="RamhU8UnzJcQ41nADEQMJf" class="btn small" id="clockFormatBtn" type="button"><!--pnid:NQaoDLKwUA2BJuG4ezAmiE-->24 小時制</button>
+      </div>
+      <button data-page-node-id="xob1mmitaE2C8EsvBW6deC" class="btn ghost small" id="clockResetBtn" type="button"><!--pnid:f49Xx4qSdQD4QhJ8syP7dS-->恢復預設</button>
+    </div>
+    <div data-page-node-id="BS4XdfBd9dSfXbAcOq0pel" class="bottom-row">
+      <span data-page-node-id="8xUV2tVjFacEyoa3sC17v5" class="group-label"><!--pnid:33nZjjHECN4hBvVbHYySO2-->5 分鐘提示區</span>
+      <div data-page-node-id="OJeyE6omLN0IfwjP9K3zXL" class="group">
+        <span data-page-node-id="672IaNLK85nntzSwITAnB3" class="unit"><!--pnid:uLUgdVKb7wSDk5eimSqPtT-->大小</span>
+        <button data-page-node-id="p25sBeUJLkvkHUE0kETE3a" aria-label="縮小 5 分鐘提示區" class="btn small font-btn" id="soonFontDown" type="button"><!--pnid:uvSTyQ5Zf9H36wJbv2DJHz-->−</button>
+        <span data-page-node-id="I67UGNXSipoD3mFMKRedpe" class="font-value" id="soonFontValue"><!--pnid:ThDKwzffTqRefcBt486mnm-->100%</span>
+        <button data-page-node-id="lbXiq9GA3X7ofcoMseH2YK" aria-label="放大 5 分鐘提示區" class="btn small font-btn" id="soonFontUp" type="button"><!--pnid:B9kb79wejSh2jp5Km5zyrD-->＋</button>
+      </div>
+      <button data-page-node-id="IOtqSIooNT8oEEzf2EX940" class="btn ghost small" id="soonResetBtn" type="button"><!--pnid:rkEbMPVIgZRCJZnjD4Qj9g-->恢復預設大小</button>
+      <span data-page-node-id="vHGrud8FFhMViTP5nX7r5k" class="unit"><!--pnid:UgOZYcJsyrG2YpoVkdiUKV-->調整上方「即將重生 · 5 分鐘內」區塊的文字與間距</span>
+    </div>
+    <div data-page-node-id="VKAKvMQu9se5Y01fRzBXRM" class="bottom-row">
+      <span data-page-node-id="xOfGPQ5HIt6735hOqjW18U" class="group-label"><!--pnid:QNfEyzrzXmQmLpmIqiewpD-->介面寬度</span>
+      <div data-page-node-id="cWnSFBRAXsWMTqwBBCzOpG" class="group">
+        <input data-page-node-id="2NE0RuJhKENwfsoUJfFTyu" aria-label="介面寬度" class="width-range" id="widthRange" max="2400" min="800" step="20" type="range" value="1240">
+        <span data-page-node-id="5XwsdZKadtJN3qKHXFJ4Vp" class="width-value" id="widthValue"><!--pnid:hziMpjcOLJYsOP4eFX7qtz-->1240px</span>
+        <button data-page-node-id="qogg73WMqtY2XKJLTwB9cA" class="btn small" id="widthFullBtn" type="button"><!--pnid:TnwMK7Irof4RLrMfNyKJjn-->滿版</button>
+        <button data-page-node-id="Pjzss6KPJWKQsH3tR238tC" class="btn ghost small" id="widthResetBtn" type="button"><!--pnid:15SPoasJ2s4EEm1Fl0Qs6U-->恢復預設寬度</button>
+      </div>
+      <span data-page-node-id="M8K3eAgspCgSZJehy4bF4G" class="unit"><!--pnid:QKtkyrZ0cQObQ8eK3pOVcV-->快速鍵 Alt+W 切換滿版；視窗較窄時自動縮至滿版</span>
+    </div>
+  </section>
+
+  <p data-page-node-id="9ZK9yaMGM1YSHbyzUVSPdx" class="footer"><!--pnid:MVxARgXwGXF7agpBpBJPjO-->資料自動儲存在此瀏覽器的本機空間。計時以實際時間為準，即使關閉分頁或電腦休眠，重新開啟後仍會正確倒數。</p>
+  <p data-page-node-id="jLuoNt3oujuiHerf0y54PW" class="author-line"><!--pnid:gd6ll4ogFvMaqfXLIqs4nm-->作者：<strong data-page-node-id="lUG180R2TLJE8dBqpvMIWi"><!--pnid:kxkgCpspQLmDMl42R7Rc7w-->小二</strong></p>
+</div>
+<div data-page-node-id="EqrE4zjx9mNmvdyFom2DtU" class="modal" hidden id="soundModal">
+  <div data-page-node-id="jm1ZOEom9x47iFIcnSvHw6" aria-labelledby="soundModalTitle" aria-modal="true" class="modal-card" role="dialog">
+    <div data-page-node-id="eCc6YpU470KqTEDmrjHCSV" class="modal-head">
+      <h2 data-page-node-id="F90XSLbHdZTqQ7B32WRi9g" id="soundModalTitle"><!--pnid:GTGZVod7kyeK5LrqOLmkg9-->進階音效設定</h2>
+      <button data-page-node-id="fk0cviEwWumhRtanncVSSj" aria-label="關閉" class="icon-btn" id="closeSoundModal" type="button"><!--pnid:w6qN3xTpd3q0CqB610KTfj-->✕</button>
+    </div>
+    <p data-page-node-id="5T1fHKX92E1bm8mVyOy20I" class="hint"><!--pnid:qA6HKKfJEOq3McEjtdQPaz-->三種提醒可各自設定音效：<strong data-page-node-id="yOts4sjfNrs3uoEkP8bbKk"><!--pnid:0KQqsu3qXWc663feB6Edc1-->重生提示</strong><!--pnid:gAKJAwUL8C05Uyx7u6rl3l-->、<strong data-page-node-id="h5NmJKzhHglr5Tz5sUefek"><!--pnid:eZCQ8twnY96NrF7W0iITPb-->倒數 5 分鐘</strong><!--pnid:eevHNQDPZznBJm98yaZikH-->、<strong data-page-node-id="9XsGlaJCAQSNqdBo8BSfBG"><!--pnid:0AaoBIAu5Qh8Xc5hKcumSb-->倒數 10 分鐘</strong><!--pnid:gzkvRUR9kwhH1N8CjVWUbH-->。每種都能選內建音效或上傳自己的音訊檔（mp3 / wav / m4a / ogg，建議小於 1.5 MB），設定儲存在本機瀏覽器。倒數提示有 3 分鐘冷卻，期間多隻王只會播報一次。</p>
+
+    <!--pnid:I7OoFI9tL4ZvkJI2uUAIOk--><!-- 1. 重生提示 -->
+    <section data-page-node-id="ejvGpAsvhWF5Ir4qsgH3lS" class="sound-panel" id="alertPanel">
+      <div data-page-node-id="tR4OxBuMaLgZWCyba6FvnH" class="sound-panel-head">
+        <div data-page-node-id="C9mdaDPuqIxFeQbLgul2P7" class="sound-panel-title">
+          <span data-page-node-id="ILWAOK3JhwWm3eqmQR3F8c" class="sound-tag"><!--pnid:9pDUQboCZ3fJuLLXDaAhwB-->重生</span>
+          <div data-page-node-id="1W9KKnlSyCRFHtAxJIVRI5">
+            <strong data-page-node-id="TiZwVxi3bUcis3O0g3eurh"><!--pnid:ferOfttCl0CsoHAO6B486O-->王重生提示</strong>
+            <small data-page-node-id="YcTOxytUYxRjE5GRyi4K8e"><!--pnid:7D0mJM4F1ubcXx153apibQ-->倒數歸零、王重生時播放（總開關為底部的「音效」按鈕）</small>
+          </div>
+        </div>
+      </div>
+      <div data-page-node-id="x4dG3v0AfnnCPHDXqrXwkT" class="sound-panel-body">
+        <div data-page-node-id="d5hrNm99mnjOxSmUyGxL7E" class="preset-grid compact" id="presetGrid"></div>
+        <div data-page-node-id="Cap5MY4fNBnusSfhiUDHtx" class="custom-box" id="customBlock">
+          <div data-page-node-id="ZKn18I9tn5X16IwC45zKEh" class="sound-field">
+            <span data-page-node-id="qlDzWocCiTRTCoEAYpgApU" class="field-label"><!--pnid:JCepF2zGFNwhXFBPEgr3XT-->自訂音效</span>
+            <div data-page-node-id="yt99c2FKbCQs4Vt7Crjh4x" class="file-field">
+              <input data-page-node-id="xI7vLm9pSaHUzp6oVwOdqz" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.oga,.webm" id="customSoundFile" type="file">
+              <label data-page-node-id="iQ6HRx1gnFxq13lq334Na4" class="file-btn" for="customSoundFile"><!--pnid:EQHGe9UQGpUuvE6Pu03XuG-->選擇檔案</label>
+              <span data-page-node-id="uASjcgfGfjf9yjnTn9byxq" class="file-name" id="customSoundFileName"><!--pnid:5k27zDGxRmi25lyOGTdKfY-->未選擇任何檔案</span>
+            </div>
+          </div>
+          <div data-page-node-id="YVxbtQLKSxlZzvuXY9aokk" class="custom-actions">
+            <button data-page-node-id="cNVCgYhRidpMwsGvXUCFKN" class="btn" id="testSoundBtn" type="button"><!--pnid:P2mb0ITD0P5UTPWT70Uwjs-->試聽重生提示</button>
+            <button data-page-node-id="x5a8XldXz2BCbQ7KLr2oUU" class="btn ghost" id="clearCustomBtn" type="button"><!--pnid:8Y6mjdADgtxC48YjQvxmgz-->清除自訂</button>
+          </div>
+          <div data-page-node-id="CTur7VamFtw9ZPIUyO53AM" class="custom-status" id="customStatus"><!--pnid:QinOVdIafNIdgifQJ0liQM-->尚未上傳自訂音效</div>
+        </div>
+      </div>
+    </section>
+
+    <!--pnid:ATK4M9uLwlWvSFAZIMGCIx--><!-- 2. 倒數 5 分鐘 -->
+    <section data-page-node-id="Q3H8eKBx2xWs3siEINs1I3" class="sound-panel" id="soonPanel">
+      <div data-page-node-id="Vcg4pAGlK3QVS3owRt6nWD" class="sound-panel-head">
+        <div data-page-node-id="lXYzy70hgu9yIDCXL6vDAX" class="sound-panel-title">
+          <span data-page-node-id="DHOEgbZmunCqqyRm2gG0aq" class="sound-tag soon"><!--pnid:5dP9d0ivo8Aa014eaDob8k-->5 分鐘</span>
+          <div data-page-node-id="n8i5TeougZzfj67LJM4I0R">
+            <strong data-page-node-id="irRzVzE46TvSEMQvLPYi8G"><!--pnid:9ejNT12yFtR0ffQNcTILns-->倒數 5 分鐘提醒</strong>
+            <small data-page-node-id="5u07l2w1Xb1KWlklp9pOUT"><!--pnid:lqdZV8wHv9AdBiU9HC4Bns-->剩 5 分鐘時播報，3 分鐘內只播一次</small>
+          </div>
+        </div>
+        <button data-page-node-id="zFGkvw0K8eG7pDsAverqFq" class="btn small on" id="soonSoundBtn" type="button"><!--pnid:b5EQ0dx0FqpwEXU8lBSEZB-->音效：開</button>
+      </div>
+      <div data-page-node-id="WKKmmBIuSVGzBBGLcay2rR" class="sound-panel-body">
+        <div data-page-node-id="YBT3cCP7yZ4HV6is3Q01Yg" class="sound-field">
+          <span data-page-node-id="gNwKmEv2qTyKJx4rKOT4fo" class="field-label"><!--pnid:YpvpTck4zoKgZqUwkELw5A-->提示音</span>
+          <select data-page-node-id="ba7RV2ASFj7H7BSZUoJRmW" aria-label="倒數 5 分鐘提示音" class="sound-select" id="soonSoundSelect"></select>
+        </div>
+        <div data-page-node-id="DgSQrzkCkS1T7KnV0mwWpJ" class="custom-box" id="soonCustomBlock">
+          <div data-page-node-id="InEBJsa0wuzkLCHE2sZ1eP" class="sound-field">
+            <span data-page-node-id="P8nuSnd7MulqGrEJVNyD5r" class="field-label"><!--pnid:GapgMjykVpb63k9V6APQNZ-->自訂音效</span>
+            <div data-page-node-id="3maIGlOC27mq1dWlcXqxir" class="file-field">
+              <input data-page-node-id="3zh8YjeoR8qGha5TAZBEAo" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.oga,.webm" id="soonCustomFile" type="file">
+              <label data-page-node-id="euVY1SdrTwPX830ZlFfVlu" class="file-btn" for="soonCustomFile"><!--pnid:LGQ0pSs04MHnALwjfzC5Cg-->選擇檔案</label>
+              <span data-page-node-id="y2oQ5FbYICnkbjFkmuuuaV" class="file-name" id="soonCustomFileName"><!--pnid:ZE755MtEkJud2DkGpJZ2aX-->未選擇任何檔案</span>
+            </div>
+          </div>
+          <div data-page-node-id="Ia4CxH1IxEVcUfxncK2TX4" class="custom-actions">
+            <button data-page-node-id="nWat6R1alCmFjU85AWcADt" class="btn" id="testSoonCustomBtn" type="button"><!--pnid:wZM01VWbtkuBrn67pNOSPo-->試聽 5 分鐘音效</button>
+            <button data-page-node-id="PgeK8RW0zrv0AiXGjJTKQ7" class="btn ghost" id="clearSoonCustomBtn" type="button"><!--pnid:ZjkodsLjtoONcYl6zUg3rt-->清除自訂</button>
+          </div>
+          <div data-page-node-id="Fr4ID2Z8Sm1C6w9gp85dpv" class="custom-status" id="soonCustomStatus"><!--pnid:J0KJ9J1Loi9gked9IFOWXo-->尚未上傳自訂音效</div>
+        </div>
+      </div>
+    </section>
+
+    <!--pnid:rjkxJP1aybh25d5VO2d590--><!-- 3. 倒數 10 分鐘 -->
+    <section data-page-node-id="YH4EwLNHCfVC11zs35P2JP" class="sound-panel" id="tenPanel">
+      <div data-page-node-id="1kMesKqKeVMWqyprjFWLoF" class="sound-panel-head">
+        <div data-page-node-id="QCduP0oEYa9ri247rdnNFx" class="sound-panel-title">
+          <span data-page-node-id="xLZEIUgom5e86Kk4atkTfq" class="sound-tag ten"><!--pnid:jRPvkJEnZmgHdcQQH6Lz2z-->10 分鐘</span>
+          <div data-page-node-id="HIa45lqav0fzKQL4WZDLy9">
+            <strong data-page-node-id="4MqZqIM15DFCCjZDeulxjE"><!--pnid:CknAAYDhhBIwYWZGagcPwB-->倒數 10 分鐘提醒</strong>
+            <small data-page-node-id="4Of6tZ8S6Wk7tz1gY60sA7"><!--pnid:6W9WjUGaLZofoIlvz6Z2qr-->剩 10 分鐘時播報，與 5 分鐘提示各自獨立、冷卻分開計算</small>
+          </div>
+        </div>
+        <button data-page-node-id="NzO1XcGbd4GoAK4CFwXQUQ" class="btn small on" id="tenSoundBtn" type="button"><!--pnid:QAvbGN0BTpaD9jonIUTDuW-->音效：開</button>
+      </div>
+      <div data-page-node-id="UTf77DuwtlkQfzx9IJEXFW" class="sound-panel-body">
+        <div data-page-node-id="pnv9vwIthg7ehd09plJyLz" class="sound-field">
+          <span data-page-node-id="yWnucdXZELCUWVcdBKeg4s" class="field-label"><!--pnid:nxslLcfE9dEluneCBH0uPF-->提示音</span>
+          <select data-page-node-id="uFk3gDk7JFTjNxpPacivzP" aria-label="倒數 10 分鐘提示音" class="sound-select" id="tenSoundSelect"></select>
+        </div>
+        <div data-page-node-id="sGVnjkCotGtRgvlJawxMng" class="custom-box" id="tenCustomBlock">
+          <div data-page-node-id="Ie4eVUjaPPplIlU1MjDAub" class="sound-field">
+            <span data-page-node-id="evi5m7pxC40CWgtowdQx1Y" class="field-label"><!--pnid:zR77FBrmqUvPwQzb0T1Myw-->自訂音效</span>
+            <div data-page-node-id="sZffCX6s7CyviHI6bzlCTO" class="file-field">
+              <input data-page-node-id="AE3kLJlMhwpEox99KqRMWq" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.oga,.webm" id="tenCustomFile" type="file">
+              <label data-page-node-id="MPyu8QhAPxDCyQ6s2oZCIa" class="file-btn" for="tenCustomFile"><!--pnid:cZSNK51IUj6i19d9pJbKRu-->選擇檔案</label>
+              <span data-page-node-id="prUc7jix5qPSi0gPNu46NL" class="file-name" id="tenCustomFileName"><!--pnid:AIlMt8XzoQM3tTiMFRnlcS-->未選擇任何檔案</span>
+            </div>
+          </div>
+          <div data-page-node-id="HAMMgiYDb0PY1b4DdpX9yj" class="custom-actions">
+            <button data-page-node-id="3nE5zc02uuP45Is2lQgxhn" class="btn" id="testTenCustomBtn" type="button"><!--pnid:1cZkXwlBt5jjHSSFDkYA9F-->試聽 10 分鐘音效</button>
+            <button data-page-node-id="Of3oAkpSsB7QzcOgNldPZe" class="btn ghost" id="clearTenCustomBtn" type="button"><!--pnid:V069e0G5PEhmIEupU54SgC-->清除自訂</button>
+          </div>
+          <div data-page-node-id="q4l9PE7lyuufJoCKMF9XX1" class="custom-status" id="tenCustomStatus"><!--pnid:xOXx5NNs7jIAwhdam5TNKU-->尚未上傳自訂音效</div>
+        </div>
+      </div>
+    </section>
+
+    <div data-page-node-id="x06j9Uw2Jq0Oy8OfP9N1LG" class="sound-foot-row">
+      <span data-page-node-id="76l5yVDihPQE1EZmq55nsa" class="field-label" style="min-width:auto"><!--pnid:lI52P1LTy7G6HcEAD30tTE-->音量</span>
+      <input data-page-node-id="tS7zxb6Opgk4tMwnp5Gy66" aria-label="音量" class="width-range" id="volumeRange" max="100" min="0" step="1" type="range" value="60" style="flex:1 1 180px">
+      <span data-page-node-id="EYicBDN86Fywye6QX2OKq6" class="width-value" id="volumeValue"><!--pnid:II6ojxhkQXeeLvFfUCqG2V-->60%</span>
+      <button data-page-node-id="EtKNOvSxXGz3qOVKKhVFph" class="btn primary" id="saveSoundBtn" type="button"><!--pnid:K6VmpIAa2SZdcArcmCwclZ-->完成</button>
+    </div>
+  </div>
+</div>
+<div data-page-node-id="9iFvAfzHlX9VQhjf2a5jGo" class="modal" hidden id="editModal">
+  <div data-page-node-id="InB1In6kxoMJ4CkjAU9fNJ" aria-labelledby="editModalTitle" aria-modal="true" class="modal-card wide" role="dialog">
+    <div data-page-node-id="VW534EZK77djrIMaGaZ96m" class="modal-head">
+      <h2 data-page-node-id="HxIZ79wpGEHCl8L25Efmht" id="editModalTitle"><!--pnid:voHWIrSDDY78Kf89iYm03O-->編輯模式 · 批次修改名稱與時間</h2>
+      <button data-page-node-id="gnxagbsYvt2BYBapBnLR0K" aria-label="關閉" class="icon-btn" id="closeEditModal" type="button"><!--pnid:CCDkSNZDEpcW0y4LgojFxk-->✕</button>
+    </div>
+    <p data-page-node-id="LGkgbGj1GkACh0WcoGQnSD" class="hint"><!--pnid:qaqso7en2OoXB5AFOlK1Zg-->一次改完整份王清單：名稱（最多 30 字）與重生時間（時／分）都可直接編輯，按「套用變更」才寫入。勾選套用到全部伺服器時，名稱與時間會同步覆蓋其他伺服器。</p>
+    <div data-page-node-id="aOIw330kfc8QycmKgZxgUJ" class="edit-scope">
+      <label data-page-node-id="B5ZQWWeSSHbdY3q0UWOaBv"><input data-page-node-id="UJNG2I1rULNwCahpPOm1O0" checked id="editScopeCurrent" name="editScope" type="radio" value="current"><!--pnid:H9LAbyFS2eaCRZITSqruXI--> 只套用到本伺服器</label>
+      <label data-page-node-id="xyAE1b4P0gomwmyZZPLdFz"><input data-page-node-id="IesMVrzC6vEptCdy41o90P" id="editScopeAll" name="editScope" type="radio" value="all"><!--pnid:mDPgcyYNh8iMDyuLie9Qcc--> 套用到全部 10 個伺服器</label>
+    </div>
+    <div data-page-node-id="yUMpLjXFJfHq5v6NycNRM1" class="edit-list" id="editList"></div>
+    <div data-page-node-id="qwYPhqCjJb6tTyJWyq1fY5" class="modal-foot">
+      <button data-page-node-id="T93U8SbOZGCYz71GhYDykH" class="btn ghost" id="editCancelBtn" type="button"><!--pnid:d3UcMKfspTRbFrqC8hGE4U-->取消</button>
+      <button data-page-node-id="GlhXnJAFXAkM5SZA3dwmB5" class="btn primary" id="editApplyBtn" type="button"><!--pnid:8ntKau8r2P8JPOMK6Limx9-->套用變更</button>
+    </div>
+  </div>
+</div>
+<div data-page-node-id="hhGvypp0yKDGDh5vvsAHSo" aria-live="polite" class="toast" id="toast" role="status"></div>
+
+<script data-page-node-id="NeqwbkoNnt9rxfg7kUNV9B" data-pnid-children="JCi0GmsmzYDP8ehQAgzpxG">
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'boss-timer-v1';
+  var PREFS_KEY = 'boss-timer-prefs-v1';
+  var PREF_KEYS = ['sound', 'soundProfile', 'soundProfileVersion', 'customSoundData', 'customSoundName', 'volume', 'soonSound', 'soonSoundProfile', 'soonCustomData', 'soonCustomName', 'tenSound', 'tenSoundProfile', 'tenCustomData', 'tenCustomName', 'notifications', 'currentServer', 'viewMode', 'viewModeVersion', 'uiMode', 'defaultMiniRespawnMin', 'miniTimeVersion', 'nameFontScale', 'timeFontScale', 'appWidth', 'appFull', 'autoBig', 'autoMini', 'autoBigDelaySec', 'autoMiniDelaySec', 'clockFontScale', 'clockPos', 'clockHour12', 'soonScale'];
+  var FONT_SCALE_MIN = 0.6;
+  var FONT_SCALE_MAX = 2.5;
+  var FONT_SCALE_STEP = 0.1;
+  var CLOCK_SCALE_MIN = 0.7;
+  var CLOCK_SCALE_MAX = 2.4;
+  var CLOCK_SCALE_STEP = 0.1;
+  var SOON_SCALE_MIN = 0.7;
+  var SOON_SCALE_MAX = 2.2;
+  var SOON_SCALE_STEP = 0.1;
+  var CLOCK_POSITIONS = ['left', 'center', 'right'];
+  var APP_WIDTH_MIN = 800;
+  var APP_WIDTH_MAX = 2400;
+  var APP_WIDTH_STEP = 20;
+  var APP_WIDTH_DEFAULT = 1240;
+  var SHARED_API = '/api/state';
+  var sharedMode = false;
+  var SERVER_COUNT = 10;
+  var BOSS_COUNT = 6;
+  var BOSS_COUNT_MIN = 1;
+  var BOSS_COUNT_MAX = 40;
+  var MINI_COUNT_MIN = 1;
+  var MINI_COUNT_MAX = 80;
+  var BOSS_NAMES = [
+    'Lv.55 寒霜色半獸人族長',
+    'Lv.62 森林守護者',
+    'Lv.68 蠍獅',
+    'Lv.75 泰蘭特',
+    'Lv.80 巨型沙蟲王',
+    'Lv.85 教皇德雷維戈'
+  ];
+  // 小王名單：[等級, 名稱]，依等級由小到大排列
+  var MINI_BOSS_DEFS = [
+    [34, '掠奪者里科'],
+    [35, '猛毒之刺普隆伯'],
+    [38, '流口水的海爾德'],
+    [39, '盜墓者海蒂'],
+    [44, '黑顎盧卡'],
+    [45, '咆哮萊坎'],
+    [50, '扭曲蕾蒂娜'],
+    [53, '進擊萊諾'],
+    [55, '毒霸阿戈尼爾'],
+    [58, '蜷縮托德'],
+    [60, '叛徒格蘭特'],
+    [62, '守護者迪亞特'],
+    [64, '笑臉凱撒'],
+    [67, '處刑者拉姆'],
+    [69, '石拳蓋爾'],
+    [70, '狂暴阿提拉'],
+    [72, '埋伏者屍羅'],
+    [74, '追擊者霍爾斯比'],
+    [75, '口渴的米爾布什'],
+    [75, '守門人洛克'],
+    [77, '塵步史考爾'],
+    [79, '沙蹄阿爾戈特'],
+    [83, '凝視佩特拉'],
+    [84, '骨拳古爾坎'],
+    [85, '永恆的卡利斯托']
+  ];
+  var MINI_LEVELS = MINI_BOSS_DEFS.map(function (d) { return d[0]; });
+  var MINI_BOSS_COUNT = MINI_LEVELS.length;
+  var MINI_NAME_VERSION = 1;
+  var MINI_RESPAWN_MIN = 360;
+  var AUTO_DELAY_MIN = 0;
+  var AUTO_DELAY_MAX = 600;
+  var AUTO_DELAY_DEFAULT = 30;
+  var MINI_TIME_VERSION = 4;
+  var SOUND_PROFILE_VERSION = 2;
+  var DEFAULT_SOUND_ID = 'findBoss';
+  var SOON_MS = 5 * 60 * 1000;
+  var SOON_ALERT_COOLDOWN_MS = 3 * 60 * 1000;
+  var SOON_ALERT_KEY = 'boss-timer-soon-alert-v1';
+  var TEN_MS = 10 * 60 * 1000;
+  var TEN_ALERT_COOLDOWN_MS = 3 * 60 * 1000;
+  var TEN_ALERT_KEY = 'boss-timer-ten-alert-v1';
+  var MINI_NAMES = MINI_BOSS_DEFS.map(function (d) { return 'Lv.' + d[0] + ' ' + d[1]; });
+
+  var SOUND_PRESETS = [
+    { id: 'bossvoice', label: 'BOSS要出了哦', desc: '語音提醒（內建）', src: 'data:audio/mp4;base64,AAAAGGZ0eXBtcDQyAAAAAG1wNDFpc29tAAADS21vb3YAAABsbXZoZAAAAADnNQRs5zUEbAAAPoAAAIUIAAEAAAEAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAAJRdHJhawAAAFx0a2hkAAAAAec1BGznNQRsAAAAAgAAAAAAAIUIAAAAAAAAAAAAAAAAAQAAAAABAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAB7W1kaWEAAAAgbWRoZAAAAADnNQRs5zUEbAAAPoAAAIUIVcQAAAAAAC1oZGxyAAAAAAAAAABzb3VuAAAAAAAAAAAAAAAAU291bmRIYW5kbGVyAAAAAZhtaW5mAAAAEHNtaGQAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAVxzdGJsAAAAZHN0c2QAAAAAAAAAAQAAAFRtcDRhAAAAAAAAAAEAAAAAAAAAAAABABAAAAAAPoAAAAAAADBlc2RzAAAAAAOAgIAfAAAABICAgBRAFQAGAAAAPoAAAD6ABYCAgAIUCAYBAgAAAChzdHRzAAAAAAAAAAMAAAAHAAAEAAAAAAEAAAUIAAAAGQAABAAAAAAcc3RzYwAAAAAAAAABAAAAAQAAACEAAAABAAAAmHN0c3oAAAAAAAAAAAAAACEAAACAAAAAhgAAAHwAAACFAAAAhAAAAMAAAAChAAAAggAAAJ4AAACVAAAAlwAAAHoAAACoAAAArgAAAG0AAAByAAAAlQAAAG4AAABuAAAAfQAAAIAAAACIAAAAgAAAAIAAAABrAAAAeQAAAHMAAAB6AAAAfQAAAIAAAACEAAAABAAAAE0AAAAUc3RjbwAAAAAAAAABAAADcwAAAIZ1ZHRhAAAANW1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAG1kaXIAAAAAAAAAAAAAAAAAAAAACGlsc3QAAABJWHRyYQAAAEEAAAATV00vRW5jb2RpbmdTZXR0aW5ncwAAAAEAAAAiAAhMAGEAdgBmADUAOQAuADIANwAuADEAMAAwAAAAAAAQkG1kYXQAAAAAAAAAEAB6IAb2wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPANQzoElSXpSlWAIAZAQf9XVDMbQRq33KAEZ9wB+V7OP4BARbjc+YgH2AFH+f27+Q+IDw8QqM/AAGB4e2AGBD0Q9cDAfAAAf/P2f5h8QjD+r7J+cf2+0nzj8PsAAJDH+23s+ZvtcB4Ds+eH229gjAwJYTvGH2IfOCvaAwfMx7j/bH57/DaPcA9DOsLGI45VA3q1RvRQAFqQpazHHgAAHly5BE722UMMWtKmahBjELO8JGwvBST31zC9W1HzVzIrE9eyPztZC9Vd0o0y3x06lEHPMI1Mydti8RYbamhYAJ3jIXm0bfzzkyhzEKFahSNfpCMSrq2LzSLNj2LqTWTe6pcKA9APoToCxyYMwi7bCwULwWorS8H8aLolFVsKs9UM7OKKDAiChdwnDnTofO+J5O44Ws6ITNk8sO84/iYjZw9CZ4Vj4DWwtRgY4Qo2HStsVp0Iw4xh/2TJglNiAtFOhntoQN2S+uK94YUwuY0SdPMq5xYW+/e2hxiy46cbWzQm0Yu9PnhgBKBwDsc6BIYljQJUACAAABay088En/tNfomFgad51gkemkT6KsHgsga2sPTC0yRTyepVgpAllrpcbEPpY6S969Jpw60skrcikKW8P2n33tMs2NZ+GGvfM5WymqAmjetxrX9DKhm4xVkaavYKUTsEa3k5VKIT4oZZL1vHv3kjSizwSoJaREcgD2vYzQdagNNMNalwKuVGpkdFjYBb0AQP9RRGiEUp2mMnTXdw5HuoO8QKq/GBpD699rS7Gdzr96jXOALtViqsGqDP4ecSBXx2v3poPfxCq88gjWcI5yvUOYINPzFtj/IWxdoc0nmAGveOVxuEJ8qwQRw7SKHoXQh5rDNQgL4PRcoqRxkfAfeNG1qpNjnW6DDRmlq0V1w06ZV0G7uqPE5IDHok5fjso7yCh1S4JJppgqE/WabOpNOf3zmHF0oaWiPAE005Em8ngfb3W++8/Svpxm89qPNOKtzklgw7hQoU0dfH51pqIKi+dctAailieFveF/Zeh9D/mCNQjPorldKtx8P9D1mARl0qTwv97obiiikMAEk2D5s7h1GX07wAA++YZAfW46OmMJBgZoKS44rmsQAA2l6H3S5zetdGB5//dp98o/OgZDuxOsyGlJaAGBmgc4dQk7D0Y/1j+cC1EIirUOATAThNAzJAwCQ2EASEKtEIgPt24GUhjS+Ky61W8g2tBFN+FP6aeMQZ6G0YYmQlMyp3jANCo224Mi0px8S7svHca65vCcgfYY77+rKKCjnHd5O0TMQA+nX1bPlzCCFxaJRBKdT+ECfZYDLJJtIgE6pg+9wCd/DLxIhFDbWtbExZKY4AE2E5DUIBIOBEZBG5BBRu3KoEAsQCBt0v7UDlz86jKzrlxm3XsLtNZTKnvsFVWJf+KzR2u5i0ozIDnc0DTBp/4N8fEHMAEhqmaFFVNRdNbRzIqmwy0dYEbFLbkRXoTjKS9gIp0BzuKq8+HUjrouXhkUwmylShalLTrfm6H0XlXuy2rxFQpQnmt3I3nm0j98ByE8T2HjaQxpM1y3ZJn6ASgTkNAUMWjQpVZHKgACBTA6qGMC328GHPhVvKuHf1dq87jcE2Ex20Fs4Jk4OCA+u4ZyihMwhOYMKO4xgsCas9UhGGQlmTLDQ+aEEkBQHjY/ahsNqD4PPsTFKWK1BIQEBA4N5NzalhLA4sNziLz3QpEZxY/9CCcSB7XQIXFhmaxwNug7kIsMpQmMuEB642vdzBGTxHgBIjOQsCFpSQLLBlUbKVYARGL2HTOiH+nSxrWzOAhsPAQMc6aJ6L5n4+bbWz5UzOM+la2UssFDKVMRdBjktgz7Bv/0ilRC61sHnOnphMP4+LleAfCWIZCqxpk7wHktYV5A6hZ9nlGAS2DEPsJDYhbUIfwQbWiStN1wdBNhtjEmxQx9FS2AiLJd1faYKfv3AiV559Qh9zJ+ASAzmUPVb8uT2xlGBSgQ4U3rcasgUx8PAUSiEQeAkty3w8ggFYhADCih+HCGgIQBNyCcivSEsS/y5J8uiP8+VSWLJVeRIRBS6UGKzfvsWtstG0vwh+xadOYAm3LArGKsr3KkgL0WFViYSVIghsABewDHXAqpv6QWsfUBKFOY5VEiCIZiKFouIaAShyuspbGrIKEfDx9EpICIogpjsNVEYy7/L+3rMoyyynnugprK5d7Kp7p5UHSITHIcltv9POFNhVJGOGW0vmSDmoDraMiRek8AhDhIRkghb+KM7yWCzkOM2G1oKfv7E7C/we2ZPM28YZbyy8YiNiJQc4hEXyx5Rd71GmeyvUswUQwVflAOuknkfbX7HreZJqxBO+TfdRj4kA8BPPOEkDVqKJIb9dn7t/sfr6Ppi6UxXSrLNMAUpqy45BRJQ01u4IUQhZJlcKzF8dgWui1E4kno+PP6IAApdi6uN38o3uQJFlZKcKFmB4e27vQrZPNeY1/t2WK3smmDBxFIqkgZw1yZtd8jlZ9dNMwZTZgn34IlVcoZvlP0T2+l1fWEU58wHoWRi0X1PZY29yTdPUogW4nzihSBExf5AWhgIB0OvTuugtIYk9r6TAcBODOE7BEsBcwCQQveWH96H4+aL3jgOmp687zXGBFUi/hb3DK+HDqAsHkRqZqo9n6uLACADHHHHFlh4GMwDeVb7VNqdweb+H8ABXKAgUool74e+oQASBe0QAYcerTAoc4gdFyqYXYQFwXS/GgHATxThJBBK5xmDx6g68YPPJ5FynW7ZWjhaxUlEolM3yRWdBhybYkGAtyq3XFAGg2tfjeL0e+0gAAAq2GccrwtIALQ+P5erN5oAEol6gFOoOIqBsNSAAjC6ihw/AVUHk8IKhGcI4BJeRb4au+MAAYpqWDiASSdjXDyP4H8JhqEUPYM9lZr5ABfXjuzs8DzfG21Y7chpIilFVKZB1IO/7H1O/2IH1fjz/NrMBlueMwK6axyhgjQjClhsKKBN2SgAb4gANqKkO38Uo5s/N2nqEKBb0xolGCkt36SRumkqAVu65+VKr/JqLg0kt513sLbCMh4AKRM4Nl7O1SFnmxPC416kY/dxBIOOscBOvOQrCASEHSB/H6igPDYuMoRMLWMskjntqkuVpW48xEXeWZVKJmz1PCZ/s+4V6+obNM74Z7JhgtmCr5zzG0FtedYrQpcFu5JELJqpMk8jDNWgMcJ6kMSK0oJJX3Lrkn2FVwAJUiUqAKRFF4AcwE8M4S2MByWAoQZAcgSUDWmqer3rftUCK2Ckaoa0KVJYXTWT4Liiy0vFFFRr/4f9e18cYAACCWnnWgDrkVlDFCq5brU7CAFIPICUEaoJgspkCA5LIQGAuLgBKk50ACC8hbELUARkrVELg7RABmdATITjLYgJJgHQQEgQEakCIgPVBoAsX30O6Srv4g0pbxC00EhxuJLxNd0/2ut0wAABhxPMf5n4XKU8/na7UTSIFmkP+7PJsgBPJpAAltAJN/He9L1bhn/GeobjoPj5AKCO6iCnPydB+nvuurhXoiD+s/+f6z+RSIAAAhW2V0BOhOM1hEliATiNYpAIhaU/NBKAWW8nrTd09mmAKQWel4D6JaPa6PAT/N+q9YnhfhjANAcqFbgxOAPbIcQsrs9KJAC/9k6LQAl+Y9W0agDrei5grMZfJ6/RQDBk8IAP37XSSEPZj81wAUveIHD+lKf1yIqy+Ho/h2x6oFTakpQOQE6E4S2ICWFx2IRQGRMFwihBaUHdB7G1AcEogVX0EQAAF6I+8imAAqMxy4+D9LVq6ugGa5e3NkABAYSAUWYglFI75oiEZD/HLo5Cgxkcz5f9dw2qIxoxmDM7su/Kf8T8pNzACqviAIpY4gG388JefCidG72bRR+sA2jz1AO5U3nlESoEOWagwcBOjOEtiAlBQdhUdBQSiFTB0hwfNIAtgccbTCAzViITAGd92cJieSgQePG/fWIcGFoU9sEatQMHIaLN3S6Xd4cmN2BKYnqb0SUUkatr/faySCaG7j25XhAANAAbQoQUfG4Ap4JMC4wM/mShWyirhs9m3+AGwwkCpI9OeHr7bWbBwE6M4S2ICWEAkKwgFBWFRgIUIFxaM4PcANUsrzjcgHmxEaQAK/ZYSeAAEb0oHWzAKPwUvgezOSEFwAFWuzgN5zHP2HbT4GhKgAxP74gxgBS4AZYgBroXYBV/YeL7PmLQFtbbmapMXGck3WWdVytb4UamiXN44Y4SZspmeLj42jXATYThLQgI4gFAjQLjR+3cpAefK+ueueu675ccBEXxhEg9erNY8uJXjdt5vD02eY5Hg8UdgLZYxnAt/C2aAEsTQiA8gQ7gpErwA8gTKQnWNyAKNatQCTPAB4fdsoAZNcCVAAA9+AQmiO9XR8BLDOEtDMkBNotA+wAEPLppAr3u9U1ZAg/4AAokEMhWaqfoqCCzPOlSa1ZQKviiAZP/y1OSxOiL6xAT3H7H7fK/hfq4BZHRsY4icYlVWEBNzOipWzWlMdFJce9ohIlqQpCmwMa50KNoSVsFEwAnCkgBJ1oVBlSgSH1ARozlQSBukB8HJyDQ6LQjZZqxBTL0Siqge+vlEqziuy8YlWqAV8LrWCkIhRlPRzuZLYXUHM+pr6H8IDFSJGSkcGKJKDEGGRAfDAAYSCKEAyoEbkq3HmojESlQqujKuQMcuYxo1U2C2NK0AF6RGWAAw5QHAD8E6AoclDUCywqAAEolWDtXii+7AeDtRZ1b1tXO59kq1Ts5qN1vPt7F8lV4oRFzDQ8kS0KlYjRr4t9L4Vb2x9aqHQvX3T3w6RKq8KwIz3BeQg7zFolzNUGaS7ItK7VCt1JE6IymBWCckExrxk8VY2Z4JUigtWVMiL+APQTrEhySMtEIQAAAAQB9yx5gfbTwqiJVD2jg36lX3TobWi4e9oNB+MV2J67vz/EIPAwpuK2kBZKcrAtVK8Tjd+CduNFa2sUm3T72tOqFt9pwrUFVrbb+S8VZFGzhLUePNp/CUU8E88LIqz3Xo+FZb4ZycVbw035w0WEhN4A9BOsLHQhPQ+lAWMioAIEWfRQekoxhvT8NkWYuYlMxKhwA3RAl1pVTYNP5+sPwSVD0grWlzG5t0chL9gaBFt2hMwPRcoBIuoHqU8AMCMhKFXrJJVsHy6SY5jFXKuu216tkxmQleGkh22ZjaNg49neMNU5h5aS5HYDdO8BzArR9ADiE6iIwAkIAkQAkEAkjSAAN6BUEA/uMofRdGMnPUciZJGNGmSo+JmsN+FDZQQKdxqjXe9LpUFBVWBQU7J2s4pb/xXmHvoTDnfPmS77vgaMnxof+E+4fOnIIfj4zZB7+/voTo0N6M+jJ8Zj/Gcj/AbdyWibN7kdvQM5aAdsALADuj3h/gB6AAcAeiAG85AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADg==' },
+    { id: 'bossSoon', label: 'BOSS倒數5分鐘', desc: '5 分鐘前提醒語音（內建）', src: 'data:audio/mp4;base64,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' },
+    { id: 'findBoss', label: '快找王', desc: '語音提醒（內建）', src: 'data:audio/mp4;base64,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' },
+    { id: 'double', label: '雙嗶', desc: '兩聲提示，適合一般提醒' },
+    { id: 'single', label: '單嗶', desc: '簡單一聲，低干擾' },
+    { id: 'ascend', label: '上升音階', desc: '三音往上，辨識度高' },
+    { id: 'chime', label: '清脆鈴聲', desc: '柔和的鐘聲感' },
+    { id: 'alert', label: '警報聲', desc: '較醒目的警告音' },
+    { id: 'soft', label: '輕柔提示', desc: '低音量雙音' }
+  ];
+
+  // 「快找王」為預設第一個音效：固定排在選單最前面
+  (function () {
+    var idx = -1;
+    SOUND_PRESETS.some(function (p, i) {
+      if (p.id === DEFAULT_SOUND_ID) { idx = i; return true; }
+      return false;
+    });
+    if (idx > 0) SOUND_PRESETS.unshift(SOUND_PRESETS.splice(idx, 1)[0]);
+  })();
+
+  var els = {
+    clockDate: document.getElementById('clockDate'),
+    clockTime: document.getElementById('clockTime'),
+    serverTabs: document.getElementById('serverTabs'),
+    bossGrid: document.getElementById('bossGrid'),
+    serverName: document.getElementById('serverName'),
+    readyPill: document.getElementById('readyPill'),
+    readyTotal: document.getElementById('readyTotal'),
+    miniReadyTotal: document.getElementById('miniReadyTotal'),
+    bossTotal: document.getElementById('bossTotal'),
+    miniTotal: document.getElementById('miniTotal'),
+    subtitle: document.getElementById('subtitle'),
+    syncBadge: document.getElementById('syncBadge'),
+    soonBanner: document.getElementById('soonBanner'),
+    soonList: document.getElementById('soonList'),
+    viewAllBtn: document.getElementById('viewAllBtn'),
+    viewBossBtn: document.getElementById('viewBossBtn'),
+    viewMiniBtn: document.getElementById('viewMiniBtn'),
+    modeSettingsBtn: document.getElementById('modeSettingsBtn'),
+    modeViewBtn: document.getElementById('modeViewBtn'),
+    globalH: document.getElementById('globalH'),
+    globalM: document.getElementById('globalM'),
+    applyGlobal: document.getElementById('applyGlobal'),
+    bulkH: document.getElementById('bulkH'),
+    bulkM: document.getElementById('bulkM'),
+    applyBulk: document.getElementById('applyBulk'),
+    bossMinusBtn: document.getElementById('bossMinusBtn'),
+    bossPlusBtn: document.getElementById('bossPlusBtn'),
+    bossCountValue: document.getElementById('bossCountValue'),
+    miniMinusBtn: document.getElementById('miniMinusBtn'),
+    miniPlusBtn: document.getElementById('miniPlusBtn'),
+    miniCountValue: document.getElementById('miniCountValue'),
+    editModeBtn: document.getElementById('editModeBtn'),
+    editModal: document.getElementById('editModal'),
+    closeEditModal: document.getElementById('closeEditModal'),
+    editCancelBtn: document.getElementById('editCancelBtn'),
+    editApplyBtn: document.getElementById('editApplyBtn'),
+    editList: document.getElementById('editList'),
+    editScopeCurrent: document.getElementById('editScopeCurrent'),
+    editScopeAll: document.getElementById('editScopeAll'),
+    autoBigBtn: document.getElementById('autoBigBtn'),
+    autoMiniBtn: document.getElementById('autoMiniBtn'),
+    autoBigDelay: document.getElementById('autoBigDelay'),
+    autoMiniDelay: document.getElementById('autoMiniDelay'),
+    soundBtn: document.getElementById('soundBtn'),
+    tenSoundBtn: document.getElementById('tenSoundBtn'),
+    soundSettingsBtn: document.getElementById('soundSettingsBtn'),
+    soundModal: document.getElementById('soundModal'),
+    closeSoundModal: document.getElementById('closeSoundModal'),
+    saveSoundBtn: document.getElementById('saveSoundBtn'),
+    presetGrid: document.getElementById('presetGrid'),
+    customBlock: document.getElementById('customBlock'),
+    customSoundFile: document.getElementById('customSoundFile'),
+    testSoundBtn: document.getElementById('testSoundBtn'),
+    clearCustomBtn: document.getElementById('clearCustomBtn'),
+    customStatus: document.getElementById('customStatus'),
+    volumeRange: document.getElementById('volumeRange'),
+    volumeValue: document.getElementById('volumeValue'),
+    soonSoundBtn: document.getElementById('soonSoundBtn'),
+    soonSoundSelect: document.getElementById('soonSoundSelect'),
+    soonCustomBlock: document.getElementById('soonCustomBlock'),
+    soonCustomFile: document.getElementById('soonCustomFile'),
+    testSoonCustomBtn: document.getElementById('testSoonCustomBtn'),
+    clearSoonCustomBtn: document.getElementById('clearSoonCustomBtn'),
+    soonCustomStatus: document.getElementById('soonCustomStatus'),
+    alertPanel: document.getElementById('alertPanel'),
+    soonPanel: document.getElementById('soonPanel'),
+    tenPanel: document.getElementById('tenPanel'),
+    tenSoundSelect: document.getElementById('tenSoundSelect'),
+    tenCustomBlock: document.getElementById('tenCustomBlock'),
+    tenCustomFile: document.getElementById('tenCustomFile'),
+    testTenCustomBtn: document.getElementById('testTenCustomBtn'),
+    clearTenCustomBtn: document.getElementById('clearTenCustomBtn'),
+    tenCustomStatus: document.getElementById('tenCustomStatus'),
+    customSoundFileName: document.getElementById('customSoundFileName'),
+    soonCustomFileName: document.getElementById('soonCustomFileName'),
+    tenCustomFileName: document.getElementById('tenCustomFileName'),
+    notifyBtn: document.getElementById('notifyBtn'),
+    resetAllBtn: document.getElementById('resetAllBtn'),
+    nameFontDown: document.getElementById('nameFontDown'),
+    nameFontValue: document.getElementById('nameFontValue'),
+    nameFontUp: document.getElementById('nameFontUp'),
+    timeFontDown: document.getElementById('timeFontDown'),
+    timeFontValue: document.getElementById('timeFontValue'),
+    timeFontUp: document.getElementById('timeFontUp'),
+    fontResetBtn: document.getElementById('fontResetBtn'),
+    clockBar: document.getElementById('clockBar'),
+    panelHead: document.getElementById('panelHead'),
+    headMain: document.getElementById('headMain'),
+    headActions: document.getElementById('headActions'),
+    viewToggle: document.getElementById('viewToggle'),
+    clockFontDown: document.getElementById('clockFontDown'),
+    clockFontValue: document.getElementById('clockFontValue'),
+    clockFontUp: document.getElementById('clockFontUp'),
+    clockPosLeft: document.getElementById('clockPosLeft'),
+    clockPosCenter: document.getElementById('clockPosCenter'),
+    clockPosRight: document.getElementById('clockPosRight'),
+    clockFormatBtn: document.getElementById('clockFormatBtn'),
+    clockResetBtn: document.getElementById('clockResetBtn'),
+    soonFontDown: document.getElementById('soonFontDown'),
+    soonFontValue: document.getElementById('soonFontValue'),
+    soonFontUp: document.getElementById('soonFontUp'),
+    soonResetBtn: document.getElementById('soonResetBtn'),
+    widthRange: document.getElementById('widthRange'),
+    widthValue: document.getElementById('widthValue'),
+    widthFullBtn: document.getElementById('widthFullBtn'),
+    widthResetBtn: document.getElementById('widthResetBtn'),
+    toast: document.getElementById('toast')
+  };
+
+  function normalizeMinutes(value, fallback) {
+    var n = Math.round(Number(value));
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(10080, Math.max(1, n));
+  }
+
+  function clampCount(value, min, max, fallback) {
+    var n = Math.round(Number(value));
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  }
+
+  function defaultBossName(i) { return i < BOSS_NAMES.length ? BOSS_NAMES[i] : '大王 ' + (i + 1); }
+  function defaultMiniName(i) { return i < MINI_NAMES.length ? MINI_NAMES[i] : '小王 ' + (i + 1); }
+  function bossCountNow() { return state.servers[0].bosses.length; }
+  function miniCountNow() { return state.servers[0].minibosses.length; }
+  function totalCounts() {
+    var boss = 0, mini = 0;
+    state.servers.forEach(function (srv) { boss += srv.bosses.length; mini += srv.minibosses.length; });
+    return { boss: boss, mini: mini };
+  }
+  function makeNewBoss(listKey, index) {
+    var isMini = listKey === 'minibosses';
+    return {
+      name: isMini ? defaultMiniName(index) : defaultBossName(index),
+      respawnMin: isMini ? state.defaultMiniRespawnMin : state.defaultRespawnMin,
+      killedAt: null,
+      notified: false
+    };
+  }
+
+  function normalizeFontScale(value, fallback) {
+    var n = Number(value);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(FONT_SCALE_MAX, Math.max(FONT_SCALE_MIN, Math.round(n * 10) / 10));
+  }
+
+  function normalizeClockScale(value, fallback) {
+    var n = Number(value);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(CLOCK_SCALE_MAX, Math.max(CLOCK_SCALE_MIN, Math.round(n * 10) / 10));
+  }
+
+  function normalizeClockPos(value, fallback) {
+    return CLOCK_POSITIONS.indexOf(value) >= 0 ? value : fallback;
+  }
+
+  function normalizeSoonScale(value, fallback) {
+    var n = Number(value);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(SOON_SCALE_MAX, Math.max(SOON_SCALE_MIN, Math.round(n * 10) / 10));
+  }
+
+  function normalizeAppWidth(value, fallback) {    var n = Number(value);
+    if (!Number.isFinite(n)) return fallback;
+    n = Math.round(n / APP_WIDTH_STEP) * APP_WIDTH_STEP;
+    return Math.min(APP_WIDTH_MAX, Math.max(APP_WIDTH_MIN, n));
+  }
+
+  function normalizeAutoDelay(value, fallback) {
+    var n = Math.round(Number(value));
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(AUTO_DELAY_MAX, Math.max(AUTO_DELAY_MIN, n));
+  }
+
+  function makeDefaultState() {
+    return {
+      currentServer: 0,
+      viewMode: 'all',
+      viewModeVersion: 2,
+      uiMode: 'settings',
+      nameFontScale: 1,
+      timeFontScale: 1,
+      clockFontScale: 1,
+      clockPos: 'right',
+      clockHour12: false,
+      soonScale: 1,
+      appWidth: APP_WIDTH_DEFAULT,
+      appFull: false,
+      autoBig: false,
+      autoMini: true,
+      autoBigDelaySec: AUTO_DELAY_DEFAULT,
+      autoMiniDelaySec: AUTO_DELAY_DEFAULT,
+      tenSound: true,
+      bossNamesVersion: 2,
+      miniTimeVersion: MINI_TIME_VERSION,
+      miniNameVersion: MINI_NAME_VERSION,
+      sound: true,
+      soundProfile: DEFAULT_SOUND_ID,
+      soundProfileVersion: SOUND_PROFILE_VERSION,
+      customSoundData: '',
+      customSoundName: '',
+      volume: 60,
+      soonSound: true,
+      soonSoundProfile: 'bossSoon',
+      soonCustomData: '',
+      soonCustomName: '',
+      tenSoundProfile: 'same',
+      tenCustomData: '',
+      tenCustomName: '',
+      notifications: false,
+      defaultRespawnMin: 120,
+      defaultMiniRespawnMin: MINI_RESPAWN_MIN,
+      servers: Array.from({ length: SERVER_COUNT }, function (_, s) {
+        return {
+          name: '伺服器 ' + (s + 1),
+          bosses: Array.from({ length: BOSS_COUNT }, function (_, b) {
+            return { name: BOSS_NAMES[b], respawnMin: 120, killedAt: null, notified: false };
+          }),
+          minibosses: MINI_NAMES.map(function (name) {
+            return { name: name, respawnMin: MINI_RESPAWN_MIN, killedAt: null, notified: false };
+          })
+        };
+      })
+    };
+  }
+
+  function loadState() {
+    var base = makeDefaultState();
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return base;
+      var saved = JSON.parse(raw);
+      if (!saved || !Array.isArray(saved.servers)) return base;
+      var needsBossReorder = Number(saved.bossNamesVersion) !== 2;
+      var needsMiniTimeMigration = Number(saved.miniTimeVersion) !== MINI_TIME_VERSION;
+      var needsMiniNameMigration = Number(saved.miniNameVersion) !== MINI_NAME_VERSION;
+
+      var idx = Number(saved.currentServer);
+      if (Number.isInteger(idx) && idx >= 0 && idx < SERVER_COUNT) base.currentServer = idx;
+      base.viewMode = ['all', 'mini'].indexOf(saved.viewMode) >= 0 ? saved.viewMode : 'boss';
+      base.nameFontScale = normalizeFontScale(saved.nameFontScale, base.nameFontScale);
+      base.timeFontScale = normalizeFontScale(saved.timeFontScale, base.timeFontScale);
+      base.clockFontScale = normalizeClockScale(saved.clockFontScale, base.clockFontScale);
+      base.clockPos = normalizeClockPos(saved.clockPos, base.clockPos);
+      base.clockHour12 = saved.clockHour12 === true;
+      base.soonScale = normalizeSoonScale(saved.soonScale, base.soonScale);
+      base.appWidth = normalizeAppWidth(saved.appWidth, base.appWidth);
+      base.appFull = saved.appFull === true;
+      base.autoBig = saved.autoBig === true;
+      if (saved.autoMini !== undefined) base.autoMini = saved.autoMini !== false;
+      var legacyAutoDelay = saved.autoDelaySec;
+      base.autoBigDelaySec = normalizeAutoDelay(
+        saved.autoBigDelaySec !== undefined ? saved.autoBigDelaySec : legacyAutoDelay,
+        base.autoBigDelaySec
+      );
+      base.autoMiniDelaySec = normalizeAutoDelay(
+        saved.autoMiniDelaySec !== undefined ? saved.autoMiniDelaySec : legacyAutoDelay,
+        base.autoMiniDelaySec
+      );
+      if (saved.tenSound !== undefined) base.tenSound = saved.tenSound !== false;
+      base.sound = saved.sound !== false;
+      base.soundProfile = SOUND_PRESETS.some(function (p) { return p.id === saved.soundProfile; }) ? saved.soundProfile : base.soundProfile;
+      var savedSoundVersion = Number(saved.soundProfileVersion);
+      if (!(savedSoundVersion >= SOUND_PROFILE_VERSION) && (base.soundProfile === 'bossvoice' || base.soundProfile === 'double')) {
+        base.soundProfile = DEFAULT_SOUND_ID;
+      }
+      base.soundProfileVersion = SOUND_PROFILE_VERSION;
+      base.customSoundData = typeof saved.customSoundData === 'string' ? saved.customSoundData : '';
+      base.customSoundName = typeof saved.customSoundName === 'string' ? saved.customSoundName : '';
+      if (base.soundProfile === 'custom' && !base.customSoundData) base.soundProfile = DEFAULT_SOUND_ID;
+      var volume = Number(saved.volume);
+      if (Number.isFinite(volume)) base.volume = Math.min(100, Math.max(0, Math.round(volume)));
+      if (saved.soonSound !== undefined) base.soonSound = saved.soonSound !== false;
+      if (saved.soonSoundProfile === 'same' || saved.soonSoundProfile === 'soonCustom' || SOUND_PRESETS.some(function (p) { return p.id === saved.soonSoundProfile; })) {
+        base.soonSoundProfile = saved.soonSoundProfile;
+      }
+      base.soonCustomData = typeof saved.soonCustomData === 'string' ? saved.soonCustomData : '';
+      base.soonCustomName = typeof saved.soonCustomName === 'string' ? saved.soonCustomName : '';
+      if (base.soonSoundProfile === 'soonCustom' && !base.soonCustomData) base.soonSoundProfile = 'bossSoon';
+      if (saved.tenSoundProfile === 'same' || saved.tenSoundProfile === 'tenCustom' || SOUND_PRESETS.some(function (p) { return p.id === saved.tenSoundProfile; })) {
+        base.tenSoundProfile = saved.tenSoundProfile;
+      }
+      base.tenCustomData = typeof saved.tenCustomData === 'string' ? saved.tenCustomData : '';
+      base.tenCustomName = typeof saved.tenCustomName === 'string' ? saved.tenCustomName : '';
+      if (base.tenSoundProfile === 'tenCustom' && !base.tenCustomData) base.tenSoundProfile = 'same';
+      base.notifications = !!saved.notifications;
+      base.defaultRespawnMin = normalizeMinutes(saved.defaultRespawnMin, base.defaultRespawnMin);
+      base.defaultMiniRespawnMin = needsMiniTimeMigration
+        ? MINI_RESPAWN_MIN
+        : normalizeMinutes(saved.defaultMiniRespawnMin, base.defaultMiniRespawnMin);
+
+      var firstSrv = saved.servers[0] || {};
+      var bossTarget = clampCount(Array.isArray(firstSrv.bosses) ? firstSrv.bosses.length : BOSS_COUNT, BOSS_COUNT_MIN, BOSS_COUNT_MAX, BOSS_COUNT);
+      var miniTarget = clampCount(Array.isArray(firstSrv.minibosses) ? firstSrv.minibosses.length : MINI_BOSS_COUNT, MINI_COUNT_MIN, MINI_COUNT_MAX, MINI_BOSS_COUNT);
+
+      for (var s = 0; s < SERVER_COUNT; s++) {
+        var ss = saved.servers[s];
+        if (!ss) continue;
+        if (typeof ss.name === 'string' && ss.name.trim()) base.servers[s].name = ss.name;
+
+        // 大王：依存檔長度重建，逐隻合併名稱／時間／計時
+        var savedBosses = Array.isArray(ss.bosses) ? ss.bosses : [];
+        var rebuiltBosses = [];
+        for (var b = 0; b < bossTarget; b++) {
+          var bb = savedBosses[b];
+          var target = { name: defaultBossName(b), respawnMin: 120, killedAt: null, notified: false };
+          if (bb) {
+            if (typeof bb.name === 'string' && bb.name.trim()) {
+              target.name = /^王 \d+$/.test(bb.name.trim()) ? defaultBossName(b) : bb.name;
+            }
+            target.respawnMin = normalizeMinutes(bb.respawnMin, target.respawnMin);
+            var killed = Number(bb.killedAt);
+            target.killedAt = Number.isFinite(killed) && killed > 0 ? killed : null;
+            target.notified = !!bb.notified;
+          }
+          rebuiltBosses.push(target);
+        }
+        base.servers[s].bosses = rebuiltBosses;
+
+        var savedMinis = Array.isArray(ss.minibosses) ? ss.minibosses : [];
+        var rebuiltMinis = [];
+        if (needsMiniNameMigration) {
+          // 小王名單換版：依等級對應舊資料，保留同級的擊殺時間與重生設定
+          var usedOld = savedMinis.map(function () { return false; });
+          for (var m = 0; m < miniTarget; m++) {
+            var newName = m < MINI_NAMES.length ? MINI_NAMES[m] : defaultMiniName(m);
+            var match = null;
+            if (m < MINI_LEVELS.length) {
+              for (var k = 0; k < savedMinis.length; k++) {
+                if (usedOld[k] || !savedMinis[k]) continue;
+                var lvHit = String(savedMinis[k].name || '').match(/^Lv\.\s*(\d+)/);
+                if (lvHit && Number(lvHit[1]) === MINI_LEVELS[m]) {
+                  usedOld[k] = true;
+                  match = savedMinis[k];
+                  break;
+                }
+              }
+            }
+            var respawnMin = MINI_RESPAWN_MIN;
+            if (match && !needsMiniTimeMigration) respawnMin = normalizeMinutes(match.respawnMin, MINI_RESPAWN_MIN);
+            var keptKilled = match ? Number(match.killedAt) : NaN;
+            rebuiltMinis.push({
+              name: newName,
+              respawnMin: respawnMin,
+              killedAt: Number.isFinite(keptKilled) && keptKilled > 0 ? keptKilled : null,
+              notified: match ? !!match.notified : false
+            });
+          }
+        } else {
+          for (var m2 = 0; m2 < miniTarget; m2++) {
+            var mb = savedMinis[m2];
+            var miniTarget2 = { name: defaultMiniName(m2), respawnMin: MINI_RESPAWN_MIN, killedAt: null, notified: false };
+            if (mb) {
+              if (typeof mb.name === 'string' && mb.name.trim()) miniTarget2.name = mb.name;
+              miniTarget2.respawnMin = needsMiniTimeMigration
+                ? MINI_RESPAWN_MIN
+                : normalizeMinutes(mb.respawnMin, miniTarget2.respawnMin);
+              var miniKilled = Number(mb.killedAt);
+              miniTarget2.killedAt = Number.isFinite(miniKilled) && miniKilled > 0 ? miniKilled : null;
+              miniTarget2.notified = !!mb.notified;
+            }
+            rebuiltMinis.push(miniTarget2);
+          }
+        }
+        base.servers[s].minibosses = rebuiltMinis;
+
+        if (needsBossReorder) {
+          var originalBosses = base.servers[s].bosses.slice();
+          var used = originalBosses.map(function () { return false; });
+          var orderedBosses = [];
+          BOSS_NAMES.forEach(function (name) {
+            for (var k2 = 0; k2 < originalBosses.length; k2++) {
+              if (!used[k2] && originalBosses[k2].name === name) {
+                used[k2] = true;
+                orderedBosses.push(originalBosses[k2]);
+                break;
+              }
+            }
+          });
+          originalBosses.forEach(function (boss, k3) {
+            if (!used[k3]) orderedBosses.push(boss);
+          });
+          base.servers[s].bosses = orderedBosses.slice(0, bossTarget);
+        }
+      }
+      base.bossNamesVersion = 2;
+      base.miniTimeVersion = MINI_TIME_VERSION;
+      base.miniNameVersion = MINI_NAME_VERSION;
+    } catch (err) {
+      console.warn('讀取本機資料失敗，已使用預設值。', err);
+    }
+    return base;
+  }
+
+  var state = loadState();
+  applyLocalPrefs(state);
+  var tabRefs = [];
+  var cardRefs = [];
+  var soonPlayed = Object.create(null);
+  var tenPlayed = Object.create(null);
+  var lastSoonAlertAt = 0;
+  var lastTenAlertAt = 0;
+  try { lastSoonAlertAt = Number(localStorage.getItem(SOON_ALERT_KEY)) || 0; } catch (err) {}
+  try { lastTenAlertAt = Number(localStorage.getItem(TEN_ALERT_KEY)) || 0; } catch (err) {}
+  var toastTimer = null;
+  var audioCtx = null;
+  var saveTimer = null;
+
+  function applyLocalPrefs(target) {
+    var legacyMiniTime = false;
+    var saved = null;
+    try {
+      var raw = localStorage.getItem(PREFS_KEY);
+      if (!raw) return;
+      saved = JSON.parse(raw);
+      if (!saved) return;
+      legacyMiniTime = Number(saved.miniTimeVersion) !== MINI_TIME_VERSION;
+      PREF_KEYS.forEach(function (key) {
+        if (saved[key] !== undefined) target[key] = saved[key];
+      });
+    } catch (err) { /* 忽略損壞的本機偏好 */ }
+    if (!saved) return;
+    var migrateView = Number(saved.viewModeVersion) !== 2;
+    var savedSoundVersion = Number(saved.soundProfileVersion);
+    var migrateSound = !(savedSoundVersion >= SOUND_PROFILE_VERSION);
+    if (['all', 'boss', 'mini'].indexOf(target.viewMode) < 0) target.viewMode = 'all';
+    if (migrateView) target.viewMode = 'all';
+    target.viewModeVersion = 2;
+    if (target.uiMode !== 'view') target.uiMode = 'settings';
+    target.nameFontScale = normalizeFontScale(target.nameFontScale, 1);
+    target.timeFontScale = normalizeFontScale(target.timeFontScale, 1);
+    target.clockFontScale = normalizeClockScale(target.clockFontScale, 1);
+    target.clockPos = normalizeClockPos(target.clockPos, 'right');
+    target.clockHour12 = target.clockHour12 === true;
+    target.soonScale = normalizeSoonScale(target.soonScale, 1);
+    target.appWidth = normalizeAppWidth(target.appWidth, APP_WIDTH_DEFAULT);
+    target.appFull = target.appFull === true;
+    target.autoBig = target.autoBig === true;
+    target.autoMini = target.autoMini !== false;
+    var prefsLegacyAutoDelay = saved.autoDelaySec;
+    target.autoBigDelaySec = normalizeAutoDelay(
+      saved.autoBigDelaySec !== undefined ? saved.autoBigDelaySec : (prefsLegacyAutoDelay !== undefined ? prefsLegacyAutoDelay : target.autoBigDelaySec),
+      AUTO_DELAY_DEFAULT
+    );
+    target.autoMiniDelaySec = normalizeAutoDelay(
+      saved.autoMiniDelaySec !== undefined ? saved.autoMiniDelaySec : (prefsLegacyAutoDelay !== undefined ? prefsLegacyAutoDelay : target.autoMiniDelaySec),
+      AUTO_DELAY_DEFAULT
+    );
+    target.tenSound = target.tenSound !== false;
+    if (legacyMiniTime) target.defaultMiniRespawnMin = MINI_RESPAWN_MIN;
+    target.defaultMiniRespawnMin = normalizeMinutes(target.defaultMiniRespawnMin, MINI_RESPAWN_MIN);
+    target.miniTimeVersion = MINI_TIME_VERSION;
+    if (migrateSound && (target.soundProfile === 'bossvoice' || target.soundProfile === 'double')) target.soundProfile = DEFAULT_SOUND_ID;
+    target.soundProfileVersion = SOUND_PROFILE_VERSION;
+    target.soonSound = target.soonSound !== false;
+    if (target.soonSoundProfile !== 'same' && target.soonSoundProfile !== 'soonCustom' && !SOUND_PRESETS.some(function (p) { return p.id === target.soonSoundProfile; })) {
+      target.soonSoundProfile = 'bossSoon';
+    }
+    target.soonCustomData = typeof target.soonCustomData === 'string' ? target.soonCustomData : '';
+    target.soonCustomName = typeof target.soonCustomName === 'string' ? target.soonCustomName : '';
+    if (target.soonSoundProfile === 'soonCustom' && !target.soonCustomData) target.soonSoundProfile = 'bossSoon';
+    if (target.tenSoundProfile !== 'same' && target.tenSoundProfile !== 'tenCustom' && !SOUND_PRESETS.some(function (p) { return p.id === target.tenSoundProfile; })) {
+      target.tenSoundProfile = 'same';
+    }
+    target.tenCustomData = typeof target.tenCustomData === 'string' ? target.tenCustomData : '';
+    target.tenCustomName = typeof target.tenCustomName === 'string' ? target.tenCustomName : '';
+    if (target.tenSoundProfile === 'tenCustom' && !target.tenCustomData) target.tenSoundProfile = 'same';
+  }
+
+  function saveState() {
+    var prefs = {};
+    PREF_KEYS.forEach(function (key) { prefs[key] = state[key]; });
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (err) { /* 忽略Storage限制 */ }
+    if (!sharedMode) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); return true; }
+      catch (err) { return false; }
+    }
+    scheduleSharedSave();
+    return true;
+  }
+
+  function scheduleSharedSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      fetch(SHARED_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ servers: state.servers, miniTimeVersion: MINI_TIME_VERSION, miniNameVersion: MINI_NAME_VERSION })
+      }).catch(function () { toast('同步失敗，請檢查連線'); });
+    }, 250);
+  }
+
+  function applyShared(data) {
+    if (!data || !Array.isArray(data.servers)) return false;
+    var migrateMini = Number(data.miniTimeVersion) !== MINI_TIME_VERSION;
+    var restructure = false;
+    data.servers.forEach(function (ss, s) {
+      if (s >= SERVER_COUNT || !ss) return;
+      var targetSrv = state.servers[s];
+      if (typeof ss.name === 'string' && ss.name.trim()) targetSrv.name = ss.name;
+
+      if (Array.isArray(ss.bosses)) {
+        if (targetSrv.bosses.length !== ss.bosses.length) {
+          targetSrv.bosses = ss.bosses.map(function (_, b) {
+            return targetSrv.bosses[b] || makeNewBoss('bosses', b);
+          });
+          restructure = true;
+        }
+        ss.bosses.forEach(function (bb, b) {
+          if (!bb) return;
+          var target = targetSrv.bosses[b];
+          if (!target) return;
+          if (typeof bb.name === 'string' && bb.name.trim()) target.name = bb.name;
+          var newMin = normalizeMinutes(bb.respawnMin, target.respawnMin);
+          var killed = Number(bb.killedAt);
+          var newKilled = Number.isFinite(killed) && killed > 0 ? killed : null;
+          if (target.respawnMin !== newMin || target.killedAt !== newKilled) {
+            delete soonPlayed[s + ':bosses:' + b];
+            delete tenPlayed[s + ':bosses:' + b];
+          }
+          target.respawnMin = newMin;
+          target.killedAt = newKilled;
+          target.notified = !!bb.notified;
+        });
+      }
+
+      if (Array.isArray(ss.minibosses)) {
+        if (targetSrv.minibosses.length !== ss.minibosses.length) {
+          targetSrv.minibosses = ss.minibosses.map(function (_, m) {
+            return targetSrv.minibosses[m] || makeNewBoss('minibosses', m);
+          });
+          restructure = true;
+        }
+        ss.minibosses.forEach(function (mb, m) {
+          if (!mb) return;
+          var target = targetSrv.minibosses[m];
+          if (!target) return;
+          if (typeof mb.name === 'string' && mb.name.trim()) target.name = mb.name;
+          var newMiniMin = migrateMini ? MINI_RESPAWN_MIN : normalizeMinutes(mb.respawnMin, target.respawnMin);
+          var miniKilled = Number(mb.killedAt);
+          var newMiniKilled = Number.isFinite(miniKilled) && miniKilled > 0 ? miniKilled : null;
+          if (target.respawnMin !== newMiniMin || target.killedAt !== newMiniKilled) {
+            delete soonPlayed[s + ':minibosses:' + m];
+            delete tenPlayed[s + ':minibosses:' + m];
+          }
+          target.respawnMin = newMiniMin;
+          target.killedAt = newMiniKilled;
+          target.notified = !!mb.notified;
+        });
+      }
+    });
+    if (restructure) {
+      soonPlayed = Object.create(null);
+      tenPlayed = Object.create(null);
+    }
+    return restructure;
+  }
+
+  function initShared(done) {
+    if (typeof fetch !== 'function') { done(); return; }
+    fetch(SHARED_API, { cache: 'no-store' })
+      .then(function (response) {
+        if (!response.ok) throw new Error('no api');
+        return response.json();
+      })
+      .then(function (data) {
+        sharedMode = true;
+        applyShared(data);
+        els.syncBadge.hidden = false;
+        done();
+      })
+      .catch(function () {
+        sharedMode = false;
+        els.syncBadge.hidden = true;
+        done();
+      });
+  }
+
+  function connectStream() {
+    if (!sharedMode || typeof EventSource === 'undefined') return;
+    try {
+      var stream = new EventSource('/api/stream');
+      stream.onmessage = function (e) {
+        try {
+          var changed = applyShared(JSON.parse(e.data));
+          if (changed) { buildCards(); updateViewUI(); }
+          update();
+        } catch (err) { /* 忽略無效訊息 */ }
+      };
+      stream.onerror = function () {
+        stream.close();
+        setTimeout(connectStream, 3000);
+      };
+    } catch (err) { /* 忽略串流限制 */ }
+  }
+
+  function currentServerData() { return state.servers[state.currentServer]; }
+  function visibleGroups() {
+    var srv = currentServerData();
+    if (state.viewMode === 'all') {
+      return [
+        { key: 'bosses', label: '大王', bosses: srv.bosses },
+        { key: 'minibosses', label: '小王', bosses: srv.minibosses }
+      ];
+    }
+    var isMini = state.viewMode === 'mini';
+    var key = isMini ? 'minibosses' : 'bosses';
+    return [{ key: key, label: isMini ? '小王' : '大王', bosses: srv[key] }];
+  }
+  function currentListKey() { return visibleGroups()[0].key; }
+  function currentList() { return visibleGroups()[0].bosses; }
+  function listLabel() { return state.viewMode === 'all' ? '全部' : (state.viewMode === 'mini' ? '小王' : '大王'); }
+  function bossForCard(index) {
+    var ref = cardRefs[index];
+    return ref.bosses[ref.bossIndex];
+  }
+
+  function el(tag, className) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    return node;
+  }
+  function button(text, className) {
+    var b = el('button', className);
+    b.type = 'button';
+    b.textContent = text;
+    return b;
+  }
+  function numInput(min, max) {
+    var i = el('input', 'num');
+    i.type = 'number';
+    i.min = String(min);
+    i.max = String(max);
+    i.step = '1';
+    i.inputMode = 'numeric';
+    return i;
+  }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function formatClock(ms) {
+    var totalSec = Math.ceil(ms / 1000);
+    return pad(Math.floor(totalSec / 3600)) + ':' + pad(Math.floor((totalSec % 3600) / 60)) + ':' + pad(totalSec % 60);
+  }
+  function formatDuration(min) {
+    var h = Math.floor(min / 60);
+    var m = min % 60;
+    if (h && m) return h + ' 小時 ' + m + ' 分';
+    if (h) return h + ' 小時';
+    return m + ' 分';
+  }
+  function formatTime(ts) {
+    try { return new Date(ts).toLocaleTimeString('zh-Hant', { hour: '2-digit', minute: '2-digit' }); }
+    catch (err) { return ''; }
+  }
+
+  function toast(message) {
+    els.toast.textContent = message;
+    els.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { els.toast.classList.remove('show'); }, 2600);
+  }
+
+  function playPreset(id) {
+    try {
+      var vol = Math.max(0, Math.min(1, state.volume / 100));
+      if (vol <= 0) return;
+      var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      audioCtx = audioCtx || new AudioContextClass();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      function tone(freq, offset, duration, type, peak) {
+        var t = audioCtx.currentTime + offset;
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak * vol), t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + duration + 0.02);
+      }
+
+      switch (id) {
+        case 'single':
+          tone(880, 0, 0.34, 'sine', 0.18);
+          break;
+        case 'ascend':
+          [660, 880, 1100].forEach(function (f, i) { tone(f, i * 0.14, 0.22, 'sine', 0.16); });
+          break;
+        case 'chime':
+          tone(1046, 0, 0.65, 'sine', 0.14);
+          tone(1568, 0.02, 0.5, 'sine', 0.06);
+          break;
+        case 'alert':
+          tone(740, 0, 0.14, 'square', 0.09);
+          tone(560, 0.16, 0.14, 'square', 0.09);
+          tone(740, 0.32, 0.14, 'square', 0.09);
+          break;
+        case 'soft':
+          tone(520, 0, 0.28, 'sine', 0.10);
+          tone(620, 0.16, 0.32, 'sine', 0.08);
+          break;
+        case 'double':
+        default:
+          tone(880, 0, 0.16, 'sine', 0.18);
+          tone(1320, 0.18, 0.16, 'sine', 0.16);
+          break;
+      }
+    } catch (err) { /* 忽略音效限制 */ }
+  }
+
+  function playSource(src) {
+    return new Promise(function (resolve) {
+      if (!src) { resolve(false); return; }
+      try {
+        var audio = new Audio(src);
+        audio.volume = Math.max(0, Math.min(1, state.volume / 100));
+        audio.play().then(function () { resolve(true); }).catch(function () { resolve(false); });
+      } catch (err) { resolve(false); }
+    });
+  }
+
+  function playCustomSound() {
+    return playSource(state.customSoundData);
+  }
+
+  function playAlert(force) {
+    if (!state.sound && !force) return;
+    if (state.soundProfile === 'custom' && state.customSoundData) {
+      playCustomSound().then(function (ok) { if (!ok) playPreset('double'); });
+      return;
+    }
+    var preset = SOUND_PRESETS.filter(function (p) { return p.id === state.soundProfile; })[0];
+    if (preset && preset.src) {
+      playSource(preset.src).then(function (ok) { if (!ok) playPreset('double'); });
+      return;
+    }
+    playPreset(state.soundProfile);
+  }
+
+  function soundLabel() {
+    if (state.soundProfile === 'custom') return state.customSoundName || '自訂音效';
+    var preset = SOUND_PRESETS.filter(function (p) { return p.id === state.soundProfile; })[0];
+    return preset ? preset.label : '雙嗶';
+  }
+
+  function playSoonSound() {
+    var id = state.soonSoundProfile || 'bossSoon';
+    if (id === 'same') { playAlert(true); return; }
+    if (id === 'soonCustom') {
+      if (state.soonCustomData) playSource(state.soonCustomData).then(function (ok) { if (!ok) playPreset('double'); });
+      else playAlert(true);
+      return;
+    }
+    var preset = SOUND_PRESETS.filter(function (p) { return p.id === id; })[0];
+    if (preset && preset.src) {
+      playSource(preset.src).then(function (ok) { if (!ok) playPreset('double'); });
+      return;
+    }
+    playPreset(id);
+  }
+
+  // 倒數 10 分鐘：可獨立指定音效，預設跟隨 5 分鐘提醒
+  function playTenSound() {
+    var id = state.tenSoundProfile || 'same';
+    if (id === 'same') { playSoonSound(); return; }
+    if (id === 'tenCustom') {
+      if (state.tenCustomData) playSource(state.tenCustomData).then(function (ok) { if (!ok) playPreset('double'); });
+      else playSoonSound();
+      return;
+    }
+    var preset = SOUND_PRESETS.filter(function (p) { return p.id === id; })[0];
+    if (preset && preset.src) {
+      playSource(preset.src).then(function (ok) { if (!ok) playPreset('double'); });
+      return;
+    }
+    playPreset(id);
+  }
+
+  function fireNotification(serverName, bossName) {
+    var message = serverName + ' · ' + bossName + ' 已重生！';
+    toast(message);
+    if (state.sound) playAlert();
+    if (state.notifications && 'Notification' in window && Notification.permission === 'granted') {
+      try { new Notification('打王計時器', { body: message, tag: 'boss-' + serverName + '-' + bossName }); }
+      catch (err) { /* 忽略通知限制 */ }
+    }
+  }
+
+  function fireSoonAlert(serverName, bossName) {
+    var now = Date.now();
+    if (now - lastSoonAlertAt < SOON_ALERT_COOLDOWN_MS) return;
+    var message = serverName + ' · ' + bossName + ' 即將在 5 分鐘後重生！';
+    toast(message);
+    if (state.sound && state.soonSound !== false) {
+      lastSoonAlertAt = now;
+      try { localStorage.setItem(SOON_ALERT_KEY, String(now)); } catch (err) {}
+      playSoonSound();
+    }
+  }
+
+  function fireTenAlert(serverName, bossName) {
+    var now = Date.now();
+    if (now - lastTenAlertAt < TEN_ALERT_COOLDOWN_MS) return;
+    var message = serverName + ' · ' + bossName + ' 將在 10 分鐘後重生！';
+    toast(message);
+    if (state.sound && state.tenSound !== false) {
+      lastTenAlertAt = now;
+      try { localStorage.setItem(TEN_ALERT_KEY, String(now)); } catch (err) {}
+      playTenSound();
+    }
+  }
+
+  function clearSoonForCard(index) {
+    var ref = cardRefs[index];
+    if (!ref) return;
+    var key = ref.bosses === currentServerData().minibosses ? 'minibosses' : 'bosses';
+    var playedKey = state.currentServer + ':' + key + ':' + ref.bossIndex;
+    delete soonPlayed[playedKey];
+    delete tenPlayed[playedKey];
+  }
+
+  function onRespawnChanged(boss) {
+    if (!boss.killedAt) { boss.notified = false; return; }
+    var remain = boss.respawnMin * 60000 - (Date.now() - boss.killedAt);
+    boss.notified = remain <= 0;
+  }
+
+  function buildTabs() {
+    els.serverTabs.replaceChildren();
+    tabRefs = [];
+    state.servers.forEach(function (srv, i) {
+      var btn = button('', 'server-tab');
+      var nameSpan = el('span', 'tab-name');
+      var badge = el('span', 'tab-badge');
+      badge.hidden = true;
+      btn.append(nameSpan, badge);
+      btn.addEventListener('click', function () { selectServer(i); });
+      els.serverTabs.append(btn);
+      tabRefs.push({ btn: btn, name: nameSpan, badge: badge });
+    });
+  }
+
+  function buildCards() {
+    els.bossGrid.replaceChildren();
+    cardRefs = [];
+    var groups = visibleGroups();
+
+    groups.forEach(function (group) {
+      if (groups.length > 1) {
+        var heading = el('div', 'group-heading');
+        var title = el('span');
+        title.textContent = group.label;
+        var count = el('small');
+        count.textContent = group.bosses.length + ' 隻';
+        heading.append(title, count);
+        els.bossGrid.append(heading);
+      }
+
+      var groupGrid = el('div', group.key === 'minibosses' ? 'boss-grid mini-grid' : 'boss-grid');
+      els.bossGrid.append(groupGrid);
+
+      group.bosses.forEach(function (boss, i) {
+        var cardIndex = cardRefs.length;
+        var card = el('article', group.key === 'minibosses' ? 'boss-card mini-card' : 'boss-card');
+
+        var top = el('div', 'card-top');
+        var nameInput = el('input', 'boss-name');
+        nameInput.type = 'text';
+        nameInput.maxLength = 30;
+        nameInput.value = boss.name;
+        nameInput.readOnly = state.uiMode === 'view';
+        nameInput.setAttribute('aria-label', boss.name + ' 名稱');
+        nameInput.addEventListener('input', function () {
+          boss.name = nameInput.value;
+          saveState();
+        });
+        var gear = button('⚙', 'icon-btn settings-only');
+        gear.title = '設定重生時間';
+        gear.setAttribute('aria-label', '設定重生時間');
+        gear.addEventListener('click', function () { toggleEditor(cardIndex); });
+        top.append(nameInput, gear);
+
+        var respawnLabel = el('div', 'respawn-label');
+        var timer = el('div', 'timer');
+        var progress = el('div', 'progress');
+        var bar = el('div', 'bar');
+        progress.append(bar);
+        var status = el('div', 'status');
+
+        var actions = el('div', 'actions settings-only');
+        var killBtn = button('擊殺 / 開始計時', 'btn primary');
+        killBtn.addEventListener('click', function () { killBoss(cardIndex); });
+        var clearBtn = button('清除', 'btn ghost');
+        clearBtn.addEventListener('click', function () { clearBoss(cardIndex); });
+        actions.append(killBtn, clearBtn);
+
+        var editor = el('div', 'time-editor');
+        var eh = numInput(0, 167);
+        var em = numInput(0, 59);
+        var hLabel = el('span', 'unit'); hLabel.textContent = '時';
+        var mLabel = el('span', 'unit'); mLabel.textContent = '分';
+        var saveBtn = button('儲存', 'btn small');
+        saveBtn.addEventListener('click', function () { saveBossTime(cardIndex, eh.value, em.value); });
+        editor.append(eh, hLabel, em, mLabel, saveBtn);
+
+        card.append(top, respawnLabel, timer, progress, status, actions, editor);
+        groupGrid.append(card);
+        cardRefs.push({
+          card: card, respawnLabel: respawnLabel, timer: timer, bar: bar, status: status,
+          killBtn: killBtn, editor: editor, eh: eh, em: em, nameInput: nameInput,
+          bosses: group.bosses, bossIndex: i, listKey: group.key
+        });
+      });
+    });
+
+    var firstMin = groups[0].bosses[0].respawnMin;
+    els.bulkH.value = Math.floor(firstMin / 60);
+    els.bulkM.value = firstMin % 60;
+  }
+
+  function toggleEditor(index) {
+    var target = cardRefs[index];
+    var willOpen = !target.card.classList.contains('editing');
+    cardRefs.forEach(function (r) { r.card.classList.remove('editing'); });
+    if (!willOpen) return;
+    var boss = bossForCard(index);
+    target.eh.value = Math.floor(boss.respawnMin / 60);
+    target.em.value = boss.respawnMin % 60;
+    target.card.classList.add('editing');
+    target.eh.focus();
+  }
+
+  function killBoss(index) {
+    var boss = bossForCard(index);
+    boss.killedAt = Date.now();
+    boss.notified = false;
+    clearSoonForCard(index);
+    saveState();
+    update();
+    toast(boss.name + ' 已開始計時');
+  }
+
+  function clearBoss(index) {
+    var boss = bossForCard(index);
+    boss.killedAt = null;
+    boss.notified = false;
+    clearSoonForCard(index);
+    saveState();
+    update();
+  }
+
+  function saveBossTime(index, h, m) {
+    var boss = bossForCard(index);
+    boss.respawnMin = normalizeMinutes(Number(h) * 60 + Number(m), boss.respawnMin);
+    onRespawnChanged(boss);
+    saveState();
+    cardRefs[index].card.classList.remove('editing');
+    update();
+    toast(boss.name + ' 重生時間：' + formatDuration(boss.respawnMin));
+  }
+
+  function applyBulk() {
+    var groups = visibleGroups();
+    var fallback = groups[0].bosses[0].respawnMin;
+    var min = normalizeMinutes(Number(els.bulkH.value) * 60 + Number(els.bulkM.value), fallback);
+    var total = 0;
+    groups.forEach(function (group) {
+      group.bosses.forEach(function (boss) {
+        boss.respawnMin = min;
+        onRespawnChanged(boss);
+        total++;
+      });
+    });
+    saveState();
+    update();
+    toast('已套用 ' + formatDuration(min) + ' 至本伺服器 ' + total + ' 隻' + listLabel());
+  }
+
+  function applyGlobal() {
+    var groups = visibleGroups();
+    var isMini = state.viewMode === 'mini';
+    var isAll = state.viewMode === 'all';
+    var defaultKey = isMini ? 'defaultMiniRespawnMin' : 'defaultRespawnMin';
+    var min = normalizeMinutes(Number(els.globalH.value) * 60 + Number(els.globalM.value), state[defaultKey]);
+    state.defaultRespawnMin = isAll || !isMini ? min : state.defaultRespawnMin;
+    if (isMini || isAll) state.defaultMiniRespawnMin = min;
+    var total = 0;
+    state.servers.forEach(function (srv) {
+      groups.forEach(function (group) {
+        srv[group.key].forEach(function (boss) {
+          boss.respawnMin = min;
+          onRespawnChanged(boss);
+          total++;
+        });
+      });
+    });
+    syncTimeInputs();
+    saveState();
+    update();
+    toast('已套用 ' + formatDuration(min) + ' 至全部 ' + total + ' 隻' + listLabel());
+  }
+
+  function resetAll() {
+    var counts = totalCounts();
+    var ok = window.confirm('確定清除全部 ' + counts.boss + ' 隻大王與 ' + counts.mini + ' 隻小王的計時嗎？\n名稱與重生時間會保留，此動作無法復原。');
+    if (!ok) return;
+    soonPlayed = Object.create(null);
+    tenPlayed = Object.create(null);
+    state.servers.forEach(function (srv) {
+      srv.bosses.forEach(function (boss) { boss.killedAt = null; boss.notified = false; });
+      srv.minibosses.forEach(function (boss) { boss.killedAt = null; boss.notified = false; });
+    });
+    saveState();
+    update();
+    toast('已重置所有計時');
+  }
+
+  // ---- 王清單數量增減（套用到全部伺服器）----
+  function changeBossCount(listKey, delta) {
+    var isMini = listKey === 'minibosses';
+    var label = isMini ? '小王' : '大王';
+    var cur = isMini ? miniCountNow() : bossCountNow();
+    var min = isMini ? MINI_COUNT_MIN : BOSS_COUNT_MIN;
+    var max = isMini ? MINI_COUNT_MAX : BOSS_COUNT_MAX;
+    var next = clampCount(cur + delta, min, max, cur);
+    if (next === cur) {
+      toast(label + '數量已達' + (delta > 0 ? '上限 ' + max : '下限 ' + min) + ' 隻');
+      return;
+    }
+    if (next < cur) {
+      var removed = state.servers[0][listKey].slice(next).map(function (b) { return b.name; });
+      var ok = window.confirm('確定要移除' + label + ' ' + (cur - next) + ' 隻？\n' + removed.join('、') + '\n全部 ' + SERVER_COUNT + ' 個伺服器都會一起移除，此動作無法復原。');
+      if (!ok) return;
+    }
+    state.servers.forEach(function (srv) {
+      var list = srv[listKey];
+      while (list.length < next) list.push(makeNewBoss(listKey, list.length));
+      if (list.length > next) list.length = next;
+    });
+    soonPlayed = Object.create(null);
+    tenPlayed = Object.create(null);
+    saveState();
+    buildCards();
+    updateViewUI();
+    updateButtons();
+    update();
+    toast(label + '數量已改為 ' + next + ' 隻，已套用到全部伺服器');
+  }
+
+  // ---- 編輯模式：批次改名／改時間 ----
+  var editRows = [];
+
+  function openEditModal() {
+    buildEditRows();
+    els.editScopeCurrent.checked = true;
+    els.editModal.hidden = false;
+    document.body.classList.add('modal-open');
+  }
+
+  function closeEditModal() {
+    els.editModal.hidden = true;
+    document.body.classList.remove('modal-open');
+  }
+
+  function buildEditRows() {
+    els.editList.replaceChildren();
+    editRows = [];
+    var srv = currentServerData();
+    [['bosses', '大王'], ['minibosses', '小王']].forEach(function (cfg) {
+      var title = el('div', 'edit-group-title');
+      title.textContent = cfg[1] + ' · ' + srv[cfg[0]].length + ' 隻';
+      els.editList.append(title);
+      srv[cfg[0]].forEach(function (boss, i) {
+        var row = el('div', 'edit-row');
+        var idx = el('span', 'edit-index');
+        idx.textContent = cfg[1] + ' ' + (i + 1);
+        var name = el('input');
+        name.type = 'text';
+        name.maxLength = 30;
+        name.value = boss.name;
+        name.setAttribute('aria-label', cfg[1] + ' ' + (i + 1) + ' 名稱');
+        var h = el('input');
+        h.type = 'number'; h.min = '0'; h.max = '167'; h.step = '1'; h.value = String(Math.floor(boss.respawnMin / 60));
+        h.setAttribute('aria-label', cfg[1] + ' ' + (i + 1) + ' 重生小時');
+        var m = el('input');
+        m.type = 'number'; m.min = '0'; m.max = '59'; m.step = '1'; m.value = String(boss.respawnMin % 60);
+        m.setAttribute('aria-label', cfg[1] + ' ' + (i + 1) + ' 重生分鐘');
+        var hUnit = el('span', 'unit'); hUnit.textContent = '時';
+        var mUnit = el('span', 'unit'); mUnit.textContent = '分';
+        row.append(idx, name, h, hUnit, m, mUnit);
+        els.editList.append(row);
+        editRows.push({ key: cfg[0], index: i, name: name, h: h, m: m });
+      });
+    });
+  }
+
+  function applyEditList() {
+    if (!editRows.length) { closeEditModal(); return; }
+    var scopeAll = els.editScopeAll.checked;
+    var count = 0;
+    editRows.forEach(function (row) {
+      var rawName = String(row.name.value || '').trim().slice(0, 30);
+      var min = normalizeMinutes(Number(row.h.value) * 60 + Number(row.m.value), 1);
+      var list = state.servers.map(function (srv) { return srv[row.key][row.index]; });
+      list.forEach(function (boss, si) {
+        if (!boss) return;
+        if (!scopeAll && si !== state.currentServer) return;
+        if (rawName) boss.name = rawName;
+        boss.respawnMin = min;
+        onRespawnChanged(boss);
+      });
+      count++;
+    });
+    saveState();
+    buildCards();
+    updateViewUI();
+    syncTimeInputs();
+    update();
+    closeEditModal();
+    toast('已套用 ' + count + ' 筆變更（' + (scopeAll ? '全部伺服器' : '本伺服器') + '）');
+  }
+
+  function syncTimeInputs() {
+    var isMini = state.viewMode === 'mini';
+    var isAll = state.viewMode === 'all';
+    var defaultMin = isMini ? state.defaultMiniRespawnMin : state.defaultRespawnMin;
+    els.globalH.value = Math.floor(defaultMin / 60);
+    els.globalM.value = defaultMin % 60;
+    var counts = totalCounts();
+    var target = isAll ? counts.boss + counts.mini : (isMini ? counts.mini : counts.boss);
+    els.applyGlobal.textContent = '套用至全部 ' + target + ' 隻';
+    var first = currentList()[0].respawnMin;
+    els.bulkH.value = Math.floor(first / 60);
+    els.bulkM.value = first % 60;
+  }
+
+  function updateViewUI() {
+    els.viewAllBtn.classList.toggle('active', state.viewMode === 'all');
+    els.viewBossBtn.classList.toggle('active', state.viewMode === 'boss');
+    els.viewMiniBtn.classList.toggle('active', state.viewMode === 'mini');
+    var bossCount = bossCountNow();
+    var miniCount = miniCountNow();
+    els.viewAllBtn.textContent = '全部 ' + (bossCount + miniCount);
+    els.viewBossBtn.textContent = '大王 ' + bossCount;
+    els.viewMiniBtn.textContent = '小王 ' + miniCount;
+    els.bossCountValue.textContent = bossCount + ' 隻';
+    els.miniCountValue.textContent = miniCount + ' 隻';
+    els.subtitle.textContent = SERVER_COUNT + ' 個伺服器 × 大王 ' + bossCount + ' 種 / 小王 ' + miniCount + ' 種 · 重生時間可個別設定，關閉頁面也不會遺失計時';
+    var counts = totalCounts();
+    els.bossTotal.textContent = String(counts.boss);
+    els.miniTotal.textContent = String(counts.mini);
+    els.bossMinusBtn.disabled = bossCount <= BOSS_COUNT_MIN;
+    els.bossPlusBtn.disabled = bossCount >= BOSS_COUNT_MAX;
+    els.miniMinusBtn.disabled = miniCount <= MINI_COUNT_MIN;
+    els.miniPlusBtn.disabled = miniCount >= MINI_COUNT_MAX;
+    var total = 0;
+    visibleGroups().forEach(function (group) { total += group.bosses.length; });
+    els.readyPill.textContent = '本伺服器' + listLabel() + ' 0 / ' + total + ' 可擊殺';
+  }
+
+  function updateModeUI() {
+    var view = state.uiMode === 'view';
+    document.body.classList.toggle('view-mode', view);
+    els.modeSettingsBtn.classList.toggle('active', !view);
+    els.modeViewBtn.classList.toggle('active', view);
+    els.serverName.readOnly = view;
+    cardRefs.forEach(function (r) { r.nameInput.readOnly = view; });
+  }
+
+  function applyFontSettings() {
+    var root = document.documentElement;
+    root.style.setProperty('--nameScale', state.nameFontScale);
+    root.style.setProperty('--timeScale', state.timeFontScale);
+    els.nameFontValue.textContent = Math.round(state.nameFontScale * 100) + '%';
+    els.timeFontValue.textContent = Math.round(state.timeFontScale * 100) + '%';
+    els.nameFontDown.disabled = state.nameFontScale <= FONT_SCALE_MIN;
+    els.nameFontUp.disabled = state.nameFontScale >= FONT_SCALE_MAX;
+    els.timeFontDown.disabled = state.timeFontScale <= FONT_SCALE_MIN;
+    els.timeFontUp.disabled = state.timeFontScale >= FONT_SCALE_MAX;
+  }
+
+  function setFontScale(kind, delta) {
+    var key = kind + 'FontScale';
+    var next = normalizeFontScale(Number((state[key] + delta).toFixed(1)), state[key]);
+    if (next === state[key]) return;
+    state[key] = next;
+    saveState();
+    applyFontSettings();
+  }
+
+  function resetFontScales() {
+    if (state.nameFontScale === 1 && state.timeFontScale === 1) return;
+    state.nameFontScale = 1;
+    state.timeFontScale = 1;
+    saveState();
+    applyFontSettings();
+  }
+
+  function applyWidthSettings() {
+    var full = state.appFull === true;
+    document.documentElement.style.setProperty('--appWidth', full ? 'none' : state.appWidth + 'px');
+    els.widthValue.textContent = full ? '滿版' : state.appWidth + 'px';
+    els.widthRange.value = state.appWidth;
+    els.widthFullBtn.classList.toggle('on', full);
+  }
+
+  function toggleFullWidth() {
+    state.appFull = !state.appFull;
+    saveState();
+    applyWidthSettings();
+    toast(state.appFull ? '已切換為滿版' : '已恢復固定寬度');
+  }
+
+  function resetAppWidth() {
+    if (state.appWidth === APP_WIDTH_DEFAULT && !state.appFull) return;
+    state.appWidth = APP_WIDTH_DEFAULT;
+    state.appFull = false;
+    saveState();
+    applyWidthSettings();
+  }
+
+  function setUiMode(mode) {
+    if (state.uiMode === mode) return;
+    state.uiMode = mode;
+    if (mode === 'view') cardRefs.forEach(function (r) { r.card.classList.remove('editing'); });
+    saveState();
+    updateModeUI();
+    toast(mode === 'view' ? '已切換至觀看模式' : '已切換至設定模式');
+  }
+
+  function setView(mode) {
+    if (state.viewMode === mode) return;
+    state.viewMode = mode;
+    saveState();
+    updateViewUI();
+    buildCards();
+    syncTimeInputs();
+    update();
+  }
+
+  function buildPresetButtons() {
+    els.presetGrid.replaceChildren();
+    SOUND_PRESETS.forEach(function (preset) {
+      var btn = button('', 'preset');
+      btn.dataset.preset = preset.id;
+      var title = el('span');
+      title.textContent = preset.label;
+      var desc = el('small');
+      desc.textContent = preset.desc;
+      btn.append(title, desc);
+      els.presetGrid.append(btn);
+    });
+  }
+
+  // 三種提醒的自訂音效插槽：重生 / 倒數 5 分鐘 / 倒數 10 分鐘
+  var SOUND_SLOTS = {
+    alert: {
+      dataKey: 'customSoundData', nameKey: 'customSoundName', profileKey: 'soundProfile',
+      customId: 'custom', fallback: DEFAULT_SOUND_ID,
+      inputKey: 'customSoundFile', blockKey: 'customBlock', statusKey: 'customStatus', clearKey: 'clearCustomBtn',
+      nameFieldKey: 'customSoundFileName',
+      appliedText: '重生提示自訂音效已套用', clearedText: '已清除重生提示自訂音效',
+      preview: function () { playAlert(true); }
+    },
+    soon: {
+      dataKey: 'soonCustomData', nameKey: 'soonCustomName', profileKey: 'soonSoundProfile',
+      customId: 'soonCustom', fallback: 'bossSoon',
+      inputKey: 'soonCustomFile', blockKey: 'soonCustomBlock', statusKey: 'soonCustomStatus', clearKey: 'clearSoonCustomBtn',
+      nameFieldKey: 'soonCustomFileName',
+      appliedText: '倒數 5 分鐘自訂音效已套用', clearedText: '已清除倒數 5 分鐘自訂音效',
+      preview: function () { playSoonSound(); }
+    },
+    ten: {
+      dataKey: 'tenCustomData', nameKey: 'tenCustomName', profileKey: 'tenSoundProfile',
+      customId: 'tenCustom', fallback: 'same',
+      inputKey: 'tenCustomFile', blockKey: 'tenCustomBlock', statusKey: 'tenCustomStatus', clearKey: 'clearTenCustomBtn',
+      nameFieldKey: 'tenCustomFileName',
+      appliedText: '倒數 10 分鐘自訂音效已套用', clearedText: '已清除倒數 10 分鐘自訂音效',
+      preview: function () { playTenSound(); }
+    }
+  };
+  var SOUND_SLOT_ORDER = ['alert', 'soon', 'ten'];
+
+  function fillSoundSelect(select, customId, customLabel, sameLabel) {
+    if (!select || select.options.length) return;
+    var sameOpt = document.createElement('option');
+    sameOpt.value = 'same';
+    sameOpt.textContent = sameLabel;
+    select.append(sameOpt);
+    SOUND_PRESETS.forEach(function (preset) {
+      var opt = document.createElement('option');
+      opt.value = preset.id;
+      opt.textContent = preset.label;
+      select.append(opt);
+    });
+    var customOpt = document.createElement('option');
+    customOpt.value = customId;
+    customOpt.textContent = customLabel;
+    select.append(customOpt);
+  }
+
+  function slotStatusText(slot) {
+    if (!state[slot.dataKey]) return '尚未上傳自訂音效';
+    var name = state[slot.nameKey] || '自訂音效';
+    var using = state[slot.profileKey] === slot.customId;
+    return (using ? '使用中：' : '已上傳：') + name + '（儲存在本機瀏覽器）';
+  }
+
+  function renderSoundSettings() {
+    Array.prototype.forEach.call(els.presetGrid.children, function (btn) {
+      btn.classList.toggle('selected', btn.dataset.preset === state.soundProfile);
+    });
+    els.volumeRange.value = state.volume;
+    els.volumeValue.textContent = state.volume + '%';
+
+    fillSoundSelect(els.soonSoundSelect, 'soonCustom', '自訂音效（5 分鐘專用）', '跟隨重生提示音');
+    els.soonSoundSelect.value = state.soonSoundProfile || 'bossSoon';
+    fillSoundSelect(els.tenSoundSelect, 'tenCustom', '自訂音效（10 分鐘專用）', '跟隨 5 分鐘提醒音');
+    els.tenSoundSelect.value = state.tenSoundProfile || 'same';
+
+    SOUND_SLOT_ORDER.forEach(function (key) {
+      var slot = SOUND_SLOTS[key];
+      els[slot.blockKey].classList.toggle('active', state[slot.profileKey] === slot.customId);
+      els[slot.statusKey].textContent = slotStatusText(slot);
+      els[slot.clearKey].disabled = !state[slot.dataKey];
+    });
+
+    els.alertPanel.classList.toggle('active', state.soundProfile === 'custom');
+    els.soonPanel.classList.toggle('active', state.soonSoundProfile === 'soonCustom');
+    els.soonPanel.classList.toggle('off', state.soonSound === false);
+    els.tenPanel.classList.toggle('active', state.tenSoundProfile === 'tenCustom');
+    els.tenPanel.classList.toggle('off', state.tenSound === false);
+  }
+
+  function openSoundModal() {
+    renderSoundSettings();
+    els.soundModal.hidden = false;
+    document.body.classList.add('modal-open');
+  }
+
+  function closeSoundModal() {
+    els.soundModal.hidden = true;
+    document.body.classList.remove('modal-open');
+  }
+
+  // 檔名文字自行顯示，避免瀏覽器原生「选择文件 / 未选择任何文件」的簡體字
+  function setNameField(slot, name) {
+    var field = els[slot.nameFieldKey];
+    if (!field) return;
+    field.textContent = name || '未選擇任何檔案';
+    field.classList.toggle('picked', !!name);
+  }
+
+  function importSoundFile(input, slot) {
+    var file = input.files && input.files[0];
+    if (!file) return;
+    var extOk = /\.(mp3|wav|m4a|aac|ogg|oga|webm)$/i.test(file.name);
+    if (!/^audio\//.test(file.type) && !extOk) {
+      toast('請選擇音訊檔（mp3 / wav / m4a / ogg）');
+      input.value = '';
+      return;
+    }
+    if (file.size > 1.5 * 1024 * 1024) {
+      toast('檔案太大，請選小於 1.5 MB 的音訊');
+      input.value = '';
+      return;
+    }
+    var previous = {
+      data: state[slot.dataKey],
+      name: state[slot.nameKey],
+      profile: state[slot.profileKey]
+    };
+    var reader = new FileReader();
+    reader.onload = function () {
+      state[slot.dataKey] = String(reader.result);
+      state[slot.nameKey] = file.name;
+      state[slot.profileKey] = slot.customId;
+      if (!saveState()) {
+        state[slot.dataKey] = previous.data;
+        state[slot.nameKey] = previous.name;
+        state[slot.profileKey] = previous.profile;
+        toast('本機空間不足，請換較小的音效檔');
+        return;
+      }
+      input.value = '';
+      setNameField(slot, file.name);
+      renderSoundSettings();
+      updateButtons();
+      toast(slot.appliedText);
+      slot.preview();
+    };
+    reader.onerror = function () { toast('讀取音效檔失敗'); };
+    reader.readAsDataURL(file);
+  }
+
+  function clearSlotSound(slot) {
+    if (!state[slot.dataKey]) return;
+    state[slot.dataKey] = '';
+    state[slot.nameKey] = '';
+    if (state[slot.profileKey] === slot.customId) state[slot.profileKey] = slot.fallback;
+    saveState();
+    els[slot.inputKey].value = '';
+    setNameField(slot, '');
+    renderSoundSettings();
+    updateButtons();
+    toast(slot.clearedText);
+  }
+
+  function handleCustomFile(e) { importSoundFile(e.target, SOUND_SLOTS.alert); }
+  function handleSoonCustomFile(e) { importSoundFile(e.target, SOUND_SLOTS.soon); }
+  function handleTenCustomFile(e) { importSoundFile(e.target, SOUND_SLOTS.ten); }
+  function clearCustomSound() { clearSlotSound(SOUND_SLOTS.alert); }
+  function clearSoonCustomSound() { clearSlotSound(SOUND_SLOTS.soon); }
+  function clearTenCustomSound() { clearSlotSound(SOUND_SLOTS.ten); }
+
+  function updateButtons() {
+    els.soundBtn.textContent = '音效：' + (state.sound ? '開' : '關');
+    els.soundBtn.classList.toggle('on', state.sound);
+    els.soundSettingsBtn.title = '重生提示：' + soundLabel() + '（三種提醒可各自設定）';
+    els.soundSettingsBtn.classList.toggle('on',
+      state.soundProfile === 'custom' || state.soonSoundProfile === 'soonCustom' || state.tenSoundProfile === 'tenCustom');
+    els.soonSoundBtn.textContent = '音效：' + (state.soonSound !== false ? '開' : '關');
+    els.soonSoundBtn.classList.toggle('on', state.soonSound !== false);
+    els.soonSoundBtn.title = '倒數 5 分鐘提醒音效開關';
+    els.tenSoundBtn.textContent = '音效：' + (state.tenSound !== false ? '開' : '關');
+    els.tenSoundBtn.classList.toggle('on', state.tenSound !== false);
+    els.tenSoundBtn.title = '倒數 10 分鐘提醒音效開關';
+    els.autoBigBtn.textContent = '大王：' + (state.autoBig ? '開' : '關');
+    els.autoBigBtn.classList.toggle('on', state.autoBig);
+    els.autoMiniBtn.textContent = '小王：' + (state.autoMini ? '開' : '關');
+    els.autoMiniBtn.classList.toggle('on', state.autoMini);
+    els.autoBigDelay.value = state.autoBigDelaySec;
+    els.autoMiniDelay.value = state.autoMiniDelaySec;
+    els.notifyBtn.textContent = '桌面通知：' + (state.notifications ? '開' : '關');
+    els.notifyBtn.classList.toggle('on', state.notifications);
+  }
+
+  function toggleSound() {
+    state.sound = !state.sound;
+    saveState();
+    updateButtons();
+    if (state.sound) playAlert();
+  }
+
+  function toggleNotify() {
+    if (!('Notification' in window)) { toast('此瀏覽器不支援桌面通知'); return; }
+    if (state.notifications) {
+      state.notifications = false;
+      saveState();
+      updateButtons();
+      toast('桌面通知已關閉');
+      return;
+    }
+    Notification.requestPermission().then(function (permission) {
+      if (permission === 'granted') {
+        state.notifications = true;
+        saveState();
+        updateButtons();
+        toast('桌面通知已開啟');
+        try { new Notification('打王計時器', { body: '通知已開啟，王重生時會提醒你。' }); } catch (err) {}
+      } else {
+        toast('通知權限未授予，無法開啟桌面通知');
+      }
+    }).catch(function () { toast('通知權限請求失敗'); });
+  }
+
+  // 王重生後經過指定秒數仍未手動重新擊殺 → 自動重新開始計時（大王/小王可各自開關）
+  function autoRestartBosses(now) {
+    var changed = false;
+    ['bosses', 'minibosses'].forEach(function (listKey) {
+      var enabled = listKey === 'bosses' ? state.autoBig : state.autoMini;
+      if (!enabled) return;
+      var delay = (listKey === 'bosses' ? state.autoBigDelaySec : state.autoMiniDelaySec) * 1000;
+      state.servers.forEach(function (srv, si) {
+        srv[listKey].forEach(function (boss, bi) {
+          if (!boss.killedAt) return;
+          var total = boss.respawnMin * 60000;
+          if (now < boss.killedAt + total + delay) return;
+          boss.killedAt = now;
+          boss.notified = false;
+          delete soonPlayed[si + ':' + listKey + ':' + bi];
+          delete tenPlayed[si + ':' + listKey + ':' + bi];
+          changed = true;
+        });
+      });
+    });
+    if (changed) saveState();
+  }
+
+  function checkNotifications(now) {
+    var changed = false;
+    state.servers.forEach(function (srv) {
+      ['bosses', 'minibosses'].forEach(function (key) {
+        srv[key].forEach(function (boss) {
+          if (boss.killedAt && !boss.notified && boss.respawnMin * 60000 - (now - boss.killedAt) <= 0) {
+            boss.notified = true;
+            changed = true;
+            fireNotification(srv.name, boss.name);
+          }
+        });
+      });
+    });
+    if (changed) saveState();
+  }
+
+  function isReady(boss, now) {
+    return !!boss.killedAt && boss.respawnMin * 60000 - (now - boss.killedAt) <= 0;
+  }
+
+  var WEEK_NAMES = ['日', '一', '二', '三', '四', '五', '六'];
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+
+  function updateClock() {
+    if (!els.clockTime || !els.clockDate) return;
+    var d = new Date();
+    var h = d.getHours();
+    var stamp;
+    if (state.clockHour12) {
+      stamp = (h < 12 ? '上午 ' : '下午 ') + pad2(h % 12 || 12) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+    } else {
+      stamp = pad2(h) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+    }
+    els.clockDate.textContent = d.getFullYear() + '/' + pad2(d.getMonth() + 1) + '/' + pad2(d.getDate()) + '（週' + WEEK_NAMES[d.getDay()] + '）';
+    els.clockTime.textContent = stamp;
+  }
+
+  function moveClock(pos) {
+    if (!els.headMain) return;
+    els.headMain.classList.toggle('pos-left', pos === 'left');
+    els.headMain.classList.toggle('pos-center', pos === 'center');
+    els.headMain.classList.toggle('pos-right', pos === 'right');
+  }
+
+  function applyClockSettings() {
+    document.documentElement.style.setProperty('--clockScale', state.clockFontScale);
+    if (els.clockFontValue) els.clockFontValue.textContent = Math.round(state.clockFontScale * 100) + '%';
+    if (els.clockFontDown) els.clockFontDown.disabled = state.clockFontScale <= CLOCK_SCALE_MIN;
+    if (els.clockFontUp) els.clockFontUp.disabled = state.clockFontScale >= CLOCK_SCALE_MAX;
+    if (els.clockFormatBtn) {
+      els.clockFormatBtn.textContent = state.clockHour12 ? '12 小時制' : '24 小時制';
+      els.clockFormatBtn.classList.toggle('on', state.clockHour12);
+    }
+    [[els.clockPosLeft, 'left'], [els.clockPosCenter, 'center'], [els.clockPosRight, 'right']].forEach(function (pair) {
+      if (pair[0]) pair[0].classList.toggle('on', state.clockPos === pair[1]);
+    });
+    moveClock(state.clockPos);
+    updateClock();
+  }
+
+  function setClockScale(delta) {
+    var next = normalizeClockScale(Number((state.clockFontScale + delta).toFixed(1)), state.clockFontScale);
+    if (next === state.clockFontScale) return;
+    state.clockFontScale = next;
+    saveState();
+    applyClockSettings();
+  }
+
+  function setClockPos(pos) {
+    pos = normalizeClockPos(pos, state.clockPos);
+    if (pos === state.clockPos) return;
+    state.clockPos = pos;
+    saveState();
+    applyClockSettings();
+  }
+
+  function toggleClockFormat() {
+    state.clockHour12 = !state.clockHour12;
+    saveState();
+    applyClockSettings();
+    toast(state.clockHour12 ? '時間格式：12 小時制' : '時間格式：24 小時制');
+  }
+
+  function resetClockSettings() {
+    if (state.clockFontScale === 1 && state.clockPos === 'right' && !state.clockHour12) return;
+    state.clockFontScale = 1;
+    state.clockPos = 'right';
+    state.clockHour12 = false;
+    saveState();
+    applyClockSettings();
+    toast('時間顯示已恢復預設');
+  }
+
+  function applySoonScale() {
+    document.documentElement.style.setProperty('--soonScale', state.soonScale);
+    if (els.soonFontValue) els.soonFontValue.textContent = Math.round(state.soonScale * 100) + '%';
+    if (els.soonFontDown) els.soonFontDown.disabled = state.soonScale <= SOON_SCALE_MIN;
+    if (els.soonFontUp) els.soonFontUp.disabled = state.soonScale >= SOON_SCALE_MAX;
+  }
+
+  function setSoonScale(delta) {
+    var next = normalizeSoonScale(Number((state.soonScale + delta).toFixed(1)), state.soonScale);
+    if (next === state.soonScale) return;
+    state.soonScale = next;
+    saveState();
+    applySoonScale();
+  }
+
+  function resetSoonScale() {
+    if (state.soonScale === 1) return;
+    state.soonScale = 1;
+    saveState();
+    applySoonScale();
+    toast('5 分鐘提示區已恢復預設大小');
+  }
+
+  function update() {
+    updateClock();
+    var now = Date.now();
+    autoRestartBosses(now);
+    var totalReady = 0;
+    var miniReady = 0;
+    var key = currentListKey();
+    var soon = [];
+
+    state.servers.forEach(function (srv, si) {
+      var readyBig = 0;
+      var readyMini = 0;
+      srv.bosses.forEach(function (boss) { if (isReady(boss, now)) readyBig++; });
+      srv.minibosses.forEach(function (boss) { if (isReady(boss, now)) readyMini++; });
+      totalReady += readyBig;
+      miniReady += readyMini;
+      var ready = state.viewMode === 'all' ? readyBig + readyMini : (key === 'minibosses' ? readyMini : readyBig);
+      var ref = tabRefs[si];
+      ref.name.textContent = srv.name || ('伺服器 ' + (si + 1));
+      ref.badge.textContent = String(ready);
+      ref.badge.hidden = ready === 0;
+      ref.btn.classList.toggle('active', si === state.currentServer);
+
+      ['bosses', 'minibosses'].forEach(function (listKey) {
+        srv[listKey].forEach(function (boss, bi) {
+          if (!boss.killedAt) return;
+          var remain = boss.respawnMin * 60000 - (now - boss.killedAt);
+          var soonKey = si + ':' + listKey + ':' + bi;
+          if (remain > 0 && remain <= SOON_MS) {
+            soon.push({
+              server: si + 1,
+              serverName: srv.name || ('伺服器 ' + (si + 1)),
+              boss: boss.name,
+              remain: remain
+            });
+            if (!soonPlayed[soonKey]) {
+              soonPlayed[soonKey] = true;
+              fireSoonAlert(srv.name || ('伺服器 ' + (si + 1)), boss.name);
+            }
+          } else if (soonPlayed[soonKey] && (remain <= 0 || remain > SOON_MS)) {
+            delete soonPlayed[soonKey];
+          }
+          if (remain > SOON_MS && remain <= TEN_MS) {
+            if (!tenPlayed[soonKey]) {
+              tenPlayed[soonKey] = true;
+              fireTenAlert(srv.name || ('伺服器 ' + (si + 1)), boss.name);
+            }
+          } else if (tenPlayed[soonKey] && (remain <= 0 || remain > TEN_MS)) {
+            delete tenPlayed[soonKey];
+          }
+        });
+      });
+    });
+    els.readyTotal.textContent = String(totalReady);
+    els.miniReadyTotal.textContent = String(miniReady);
+
+    els.soonBanner.hidden = soon.length === 0;
+    if (soon.length) {
+      soon.sort(function (a, b) { return a.remain - b.remain; });
+      var shown = soon.slice(0, 10);
+      els.soonList.replaceChildren();
+      shown.forEach(function (item) {
+        var chip = el('span', 'soon-item');
+        var name = el('b');
+        name.textContent = item.boss;
+        chip.append(document.createTextNode(item.serverName + ' · '), name, document.createTextNode(' ' + formatClock(item.remain)));
+        els.soonList.append(chip);
+      });
+      if (soon.length > shown.length) {
+        var more = el('span', 'soon-item');
+        more.textContent = '另有 ' + (soon.length - shown.length) + ' 隻';
+        els.soonList.append(more);
+      }
+    }
+
+    var groups = visibleGroups();
+    var readyHere = 0;
+    var totalHere = 0;
+    groups.forEach(function (group) {
+      group.bosses.forEach(function (boss) {
+        if (isReady(boss, now)) readyHere++;
+        totalHere++;
+      });
+    });
+    els.readyPill.textContent = '本伺服器' + listLabel() + ' ' + readyHere + ' / ' + totalHere + ' 可擊殺';
+
+    cardRefs.forEach(function (r, i) {
+      var boss = bossForCard(i);
+      r.respawnLabel.textContent = '重生時間：' + formatDuration(boss.respawnMin);
+      r.card.classList.remove('idle', 'counting', 'ready', 'soon');
+
+      if (!boss.killedAt) {
+        r.card.classList.add('idle');
+        r.timer.textContent = '--:--:--';
+        r.bar.style.width = '0%';
+        r.status.textContent = '尚未擊殺';
+        r.killBtn.textContent = '擊殺 / 開始計時';
+        return;
+      }
+
+      var total = boss.respawnMin * 60000;
+      var elapsed = Math.max(0, now - boss.killedAt);
+      var remain = Math.max(0, total - elapsed);
+      var isMini = r.listKey === 'minibosses';
+      var autoEnabled = isMini ? state.autoMini : state.autoBig;
+      var autoLeft = 0;
+      if (autoEnabled && remain <= 0) {
+        autoLeft = Math.max(0, boss.killedAt + total + (isMini ? state.autoMiniDelaySec : state.autoBigDelaySec) * 1000 - now);
+      }
+      r.timer.textContent = autoLeft > 0 ? formatClock(autoLeft) : formatClock(remain);
+      r.bar.style.width = Math.min(100, (elapsed / total) * 100) + '%';
+
+      if (remain <= 0) {
+        r.card.classList.add('ready');
+        r.status.textContent = autoEnabled
+          ? '已於 ' + formatTime(boss.killedAt + total) + ' 重生 · ' + Math.ceil(autoLeft / 1000) + ' 秒後自動重新計時'
+          : '已於 ' + formatTime(boss.killedAt + total) + ' 重生 · 可擊殺！';
+        r.killBtn.textContent = '再次擊殺';
+      } else {
+        r.card.classList.add('counting');
+        if (remain <= SOON_MS) r.card.classList.add('soon');
+        r.status.textContent = '預計 ' + formatTime(boss.killedAt + total) + ' 重生 · 剩餘 ' + formatDuration(Math.ceil(remain / 60000));
+        r.killBtn.textContent = '重新擊殺';
+      }
+    });
+  }
+
+  function selectServer(index) {
+    state.currentServer = index;
+    saveState();
+    els.serverName.value = currentServerData().name;
+    buildCards();
+    syncTimeInputs();
+    update();
+    try { tabRefs[index].btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (err) {}
+  }
+
+  els.serverName.addEventListener('input', function (e) {
+    currentServerData().name = e.target.value;
+    saveState();
+    update();
+  });
+  els.applyBulk.addEventListener('click', applyBulk);
+  els.applyGlobal.addEventListener('click', applyGlobal);
+  els.bossMinusBtn.addEventListener('click', function () { changeBossCount('bosses', -1); });
+  els.bossPlusBtn.addEventListener('click', function () { changeBossCount('bosses', 1); });
+  els.miniMinusBtn.addEventListener('click', function () { changeBossCount('minibosses', -1); });
+  els.miniPlusBtn.addEventListener('click', function () { changeBossCount('minibosses', 1); });
+  els.editModeBtn.addEventListener('click', openEditModal);
+  els.closeEditModal.addEventListener('click', closeEditModal);
+  els.editCancelBtn.addEventListener('click', closeEditModal);
+  els.editApplyBtn.addEventListener('click', applyEditList);
+  els.editModal.addEventListener('click', function (e) {
+    if (e.target === els.editModal) closeEditModal();
+  });
+  els.viewAllBtn.addEventListener('click', function () { setView('all'); });
+  els.viewBossBtn.addEventListener('click', function () { setView('boss'); });
+  els.viewMiniBtn.addEventListener('click', function () { setView('mini'); });
+  els.modeSettingsBtn.addEventListener('click', function () { setUiMode('settings'); });
+  els.modeViewBtn.addEventListener('click', function () { setUiMode('view'); });
+  els.resetAllBtn.addEventListener('click', resetAll);
+  els.nameFontDown.addEventListener('click', function () { setFontScale('name', -FONT_SCALE_STEP); });
+  els.nameFontUp.addEventListener('click', function () { setFontScale('name', FONT_SCALE_STEP); });
+  els.timeFontDown.addEventListener('click', function () { setFontScale('time', -FONT_SCALE_STEP); });
+  els.timeFontUp.addEventListener('click', function () { setFontScale('time', FONT_SCALE_STEP); });
+  els.fontResetBtn.addEventListener('click', resetFontScales);
+  els.clockFontDown.addEventListener('click', function () { setClockScale(-CLOCK_SCALE_STEP); });
+  els.clockFontUp.addEventListener('click', function () { setClockScale(CLOCK_SCALE_STEP); });
+  els.clockPosLeft.addEventListener('click', function () { setClockPos('left'); });
+  els.clockPosCenter.addEventListener('click', function () { setClockPos('center'); });
+  els.clockPosRight.addEventListener('click', function () { setClockPos('right'); });
+  els.clockFormatBtn.addEventListener('click', toggleClockFormat);
+  els.clockResetBtn.addEventListener('click', resetClockSettings);
+  els.soonFontDown.addEventListener('click', function () { setSoonScale(-SOON_SCALE_STEP); });
+  els.soonFontUp.addEventListener('click', function () { setSoonScale(SOON_SCALE_STEP); });
+  els.soonResetBtn.addEventListener('click', resetSoonScale);
+  els.widthRange.addEventListener('input', function (e) {
+    state.appWidth = normalizeAppWidth(e.target.value, APP_WIDTH_DEFAULT);
+    state.appFull = false;
+    applyWidthSettings();
+  });
+  els.widthRange.addEventListener('change', function () { saveState(); });
+  els.widthFullBtn.addEventListener('click', toggleFullWidth);
+  els.widthResetBtn.addEventListener('click', resetAppWidth);
+  els.autoBigBtn.addEventListener('click', function () {
+    state.autoBig = !state.autoBig;
+    saveState();
+    updateButtons();
+    update();
+    toast('大王自動重新計算已' + (state.autoBig ? '開啟' : '關閉'));
+  });
+  els.autoMiniBtn.addEventListener('click', function () {
+    state.autoMini = !state.autoMini;
+    saveState();
+    updateButtons();
+    update();
+    toast('小王自動重新計算已' + (state.autoMini ? '開啟' : '關閉'));
+  });
+  els.autoBigDelay.addEventListener('change', function (e) {
+    state.autoBigDelaySec = normalizeAutoDelay(e.target.value, AUTO_DELAY_DEFAULT);
+    e.target.value = state.autoBigDelaySec;
+    saveState();
+    update();
+  });
+  els.autoMiniDelay.addEventListener('change', function (e) {
+    state.autoMiniDelaySec = normalizeAutoDelay(e.target.value, AUTO_DELAY_DEFAULT);
+    e.target.value = state.autoMiniDelaySec;
+    saveState();
+    update();
+  });
+  els.tenSoundBtn.addEventListener('click', function () {
+    state.tenSound = state.tenSound === false;
+    saveState();
+    updateButtons();
+    renderSoundSettings();
+    toast('10 分鐘提示音效已' + (state.tenSound ? '開啟' : '關閉'));
+    if (state.tenSound && state.sound) playTenSound();
+  });
+  els.soundBtn.addEventListener('click', toggleSound);
+  els.soundSettingsBtn.addEventListener('click', openSoundModal);
+  els.closeSoundModal.addEventListener('click', closeSoundModal);
+  els.saveSoundBtn.addEventListener('click', closeSoundModal);
+  els.soundModal.addEventListener('click', function (e) { if (e.target === els.soundModal) closeSoundModal(); });
+  els.presetGrid.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-preset]');
+    if (!btn) return;
+    state.soundProfile = btn.dataset.preset;
+    saveState();
+    renderSoundSettings();
+    updateButtons();
+    playAlert(true);
+  });
+  els.customSoundFile.addEventListener('change', handleCustomFile);
+  els.testSoundBtn.addEventListener('click', function () { playAlert(true); });
+  els.clearCustomBtn.addEventListener('click', clearCustomSound);
+  els.volumeRange.addEventListener('input', function (e) {
+    state.volume = Number(e.target.value);
+    els.volumeValue.textContent = state.volume + '%';
+    saveState();
+  });
+  els.soonSoundBtn.addEventListener('click', function () {
+    state.soonSound = state.soonSound === false;
+    saveState();
+    updateButtons();
+    renderSoundSettings();
+    toast('倒數 5 分鐘音效已' + (state.soonSound ? '開啟' : '關閉'));
+    if (state.soonSound && state.sound) playSoonSound();
+  });
+  els.soonSoundSelect.addEventListener('change', function (e) {
+    state.soonSoundProfile = e.target.value;
+    saveState();
+    renderSoundSettings();
+    toast('倒數 5 分鐘提示音已更新');
+    if (state.sound) playSoonSound();
+  });
+  els.soonCustomFile.addEventListener('change', handleSoonCustomFile);
+  els.testSoonCustomBtn.addEventListener('click', function () { playSoonSound(); });
+  els.clearSoonCustomBtn.addEventListener('click', clearSoonCustomSound);
+  els.tenSoundSelect.addEventListener('change', function (e) {
+    state.tenSoundProfile = e.target.value;
+    saveState();
+    renderSoundSettings();
+    toast('倒數 10 分鐘提示音已更新');
+    if (state.sound) playTenSound();
+  });
+  els.tenCustomFile.addEventListener('change', handleTenCustomFile);
+  els.testTenCustomBtn.addEventListener('click', function () { playTenSound(); });
+  els.clearTenCustomBtn.addEventListener('click', clearTenCustomSound);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !els.soundModal.hidden) closeSoundModal();
+    else if (e.key === 'Escape' && !els.editModal.hidden) closeEditModal();
+    if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'w' || e.key === 'W')) {
+      e.preventDefault();
+      toggleFullWidth();
+    }
+  });
+  els.notifyBtn.addEventListener('click', toggleNotify);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) { checkNotifications(Date.now()); update(); }
+  });
+
+  buildTabs();
+  buildPresetButtons();
+  applyClockSettings();
+  applySoonScale();
+  initShared(function () {
+    applyFontSettings();
+    applyWidthSettings();
+    applyClockSettings();
+    applySoonScale();
+    updateButtons();
+    updateViewUI();
+    selectServer(state.currentServer);
+    updateModeUI();
+    checkNotifications(Date.now());
+    update();
+    connectStream();
+    setInterval(function () { checkNotifications(Date.now()); update(); }, 1000);
+  });
+})();
+</script>
+</body>
+</html>
